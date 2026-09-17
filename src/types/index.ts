@@ -162,6 +162,49 @@ export interface Incident {
   evidence: IncidentEvidence[];
 }
 
+export type ContactType = 'fire_station' | 'control_room' | 'disaster_authority' | 'responder_unit' | 'other';
+export type ContactAvailability = 'Available' | 'On Duty' | 'Busy' | 'Offline';
+export type ContactPriority = 'Primary' | 'Secondary' | 'Standard';
+
+export interface EmergencyContact {
+  id: string;
+  name: string;
+  organization: string;
+  contactType: ContactType;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  latitude: number;
+  longitude: number;
+  district: string;
+  state: string;
+  availability: ContactAvailability;
+  priority: ContactPriority;
+  isActive: boolean;
+  estimatedResponseTimeMin?: number;
+  distanceKm?: number;
+}
+
+export type DispatchChannel = 'SMS' | 'WhatsApp' | 'Email';
+export type DispatchStatus = 'SENT' | 'QUEUED' | 'PENDING' | 'FAILED' | 'NOT_CONFIGURED';
+
+export interface DispatchRecord {
+  id: string;
+  alertId?: string;
+  hotspotId?: string;
+  incidentId?: string;
+  recipientId: string;
+  recipientName: string;
+  recipientOrg: string;
+  channel: DispatchChannel;
+  destination: string;
+  status: DispatchStatus;
+  message: string;
+  sentAt: string;
+  isDemoMode: boolean;
+  errorMessage?: string;
+}
+
 export interface AlertNotification {
   id: string;
   hotspotId: string;
@@ -174,7 +217,7 @@ export interface AlertNotification {
     channel: 'Email' | 'SMS' | 'WhatsApp';
     recipient: string;
     sentAt: string;
-    status: 'Delivered' | 'Pending';
+    status: 'Delivered' | 'Pending' | 'SENT' | 'QUEUED' | 'FAILED' | 'NOT_CONFIGURED';
   }[];
 }
 
@@ -203,4 +246,89 @@ export interface SystemSettings {
     sms: boolean;
     whatsapp: boolean;
   };
+  telecomConfig?: {
+    smsProvider: string;
+    smsApiKey: string;
+    smsFromNumber: string;
+    whatsappProvider: string;
+    whatsappApiKey: string;
+    whatsappPhoneNumberId: string;
+    emailSmtpHost: string;
+    emailFrom: string;
+  };
+  autoDispatchSettings?: AutoDispatchSettings;
+}
+
+export interface AutoDispatchSettings {
+  autoDispatchEnabled: boolean;
+  operatingMode: 'DEMO' | 'LIVE';
+  minRiskLevel: RiskLevel;
+  minConfidencePct: number;
+  maxRadiusKm: number;
+  cooldownMinutes: number;
+  retryAttempts: number;
+  notifySecondaryUnit: boolean;
+}
+
+export interface AutoDispatchTimelineStep {
+  stepIndex: number;
+  title: string;
+  timestamp: string;
+  status: 'completed' | 'active' | 'pending' | 'failed';
+  detail: string;
+}
+
+export interface AutoDispatchRecord {
+  id: string;
+  hotspotId: string;
+  incidentId?: string;
+  latitude: number;
+  longitude: number;
+  locationName: string;
+  district: string;
+  state: string;
+  frpMw: number;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  confidencePct: number;
+  primaryStation: EmergencyContact;
+  secondaryStation?: EmergencyContact | null;
+  distanceKm: number;
+  secondaryDistanceKm?: number;
+  isRerouted: boolean;
+  rerouteReason?: string;
+  maskedPhone: string;
+  smsMessage: string;
+  smsStatus: DispatchStatus;
+  sentAt: string;
+  timeline: AutoDispatchTimelineStep[];
+  isDemoMode: boolean;
+  retryCount: number;
+  errorMessage?: string;
+}
+
+export interface GeocodedLocation {
+  id: string;
+  displayName: string;
+  name: string;
+  city: string;
+  district: string;
+  state: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  type: string;
+  boundingbox?: [number, number, number, number];
+}
+
+export interface HotspotWithDistance extends Hotspot {
+  distanceKm: number;
+}
+
+export interface CitySearchRadiusResult {
+  location: GeocodedLocation;
+  radiusKm: number;
+  nearbyHotspots: HotspotWithDistance[];
+  hasHotspots: boolean;
+  lastCheckedTimestamp: string;
 }

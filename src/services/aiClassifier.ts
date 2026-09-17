@@ -243,9 +243,10 @@ export function classifyThermalHotspot(
 
   // Persistence Penalty / Relief (max -20 pts relief for continuous flare, +15 for sudden spike)
   let persistenceContribution = 0;
-  if (persistence.isPersistent && (classification === 'Industrial Flare / Refinery Activity' || classification === 'Power Plant / Thermal Facility' || classification === 'Brick Kiln / Furnace')) {
+  const classStr = classification as string;
+  if (persistence.isPersistent && (classStr === 'Industrial Flare / Refinery Activity' || classStr === 'Power Plant / Thermal Facility' || classStr === 'Brick Kiln / Furnace')) {
     persistenceContribution = -15; // Controlled routine operation
-  } else if (!persistence.isPersistent && classification === 'Industrial Fire') {
+  } else if (!persistence.isPersistent && classStr === 'Industrial Fire') {
     persistenceContribution = 15; // Sudden fire emergency
   }
 
@@ -255,7 +256,7 @@ export function classifyThermalHotspot(
 
   // Weather & Historical multipliers
   const weatherFactor = 1.05; // Wind speed 18km/h ambient
-  const historicalIncidentFactor = classification === 'Industrial Fire' || classification === 'Landfill Fire' ? 1.1 : 1.0;
+  const historicalIncidentFactor = classStr === 'Industrial Fire' || classStr === 'Landfill Fire' ? 1.1 : 1.0;
 
   let rawScore =
     (frpContribution +

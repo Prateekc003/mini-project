@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { ALL_INITIAL_HOTSPOTS, DEMO_USERS } from '../data/seed-hotspots';
-import { Hotspot, Incident, AlertNotification, UserProfile, SystemSettings } from '../types';
+import { SEED_EMERGENCY_CONTACTS } from '../data/seed-emergency-contacts';
+import { Hotspot, Incident, AlertNotification, UserProfile, SystemSettings, EmergencyContact, AutoDispatchRecord, GeocodedLocation } from '../types';
 import { fetchFIRMSData } from '../services/firmsService';
 import { classifyThermalHotspot } from '../services/aiClassifier';
 import { evaluateHotspotPersistence } from '../services/persistenceEngine';
+import { executeAutoDispatchForHotspot, DEFAULT_AUTO_DISPATCH_SETTINGS } from '../services/autoDispatchEngine';
 
 import { Sidebar, DashboardView } from '../components/navigation/Sidebar';
 import { TopBar } from '../components/navigation/TopBar';
@@ -16,12 +18,15 @@ import { AnalyticsHub } from '../components/analytics/AnalyticsHub';
 import { ReportsGenerator } from '../components/reports/ReportsGenerator';
 import { AboutAIModel } from '../components/docs/AboutAIModel';
 import { AdminSettings } from '../components/admin/AdminSettings';
-import { SIHPitchDeck } from '../components/sih/SIHPitchDeck';
+import { FacilitiesCatalog } from '../components/facilities/FacilitiesCatalog';
+import { HistoricalIntelligence } from '../components/analytics/HistoricalIntelligence';
 import { AuthModal } from '../components/auth/AuthModal';
+import { EmergencyDispatchModal } from '../components/alerts/EmergencyDispatchModal';
+import { AutoDispatchTimelineModal } from '../components/alerts/AutoDispatchTimelineModal';
 
 export default function Home() {
-  // Land directly on the clean professional AI+GIS dashboard
   const [currentTab, setCurrentTab] = useState<DashboardView>('map');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
   // Application Data States
   const [hotspots, setHotspots] = useState<Hotspot[]>(ALL_INITIAL_HOTSPOTS);
@@ -30,13 +35,36 @@ export default function Home() {
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Geocoded City/Location Search State
+  const [selectedCityLocation, setSelectedCityLocation] = useState<GeocodedLocation | null>(null);
+  const [radiusKm, setRadiusKm] = useState<number>(25);
+
+  // Emergency Contacts & Dispatch Modal States
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(SEED_EMERGENCY_CONTACTS);
+  const [isDispatchModalOpen, setIsDispatchModalOpen] = useState<boolean>(false);
+  const [dispatchTargetHotspot, setDispatchTargetHotspot] = useState<Hotspot | null>(null);
+
+  // Automated Dispatch Records & Timeline Modal States
+  const [autoDispatchRecords, setAutoDispatchRecords] = useState<AutoDispatchRecord[]>([]);
+  const [selectedTimelineRecord, setSelectedTimelineRecord] = useState<AutoDispatchRecord | null>(null);
+  const [isTimelineModalOpen, setIsTimelineModalOpen] = useState<boolean>(false);
+
   // Live / Simulation States
   const [isLiveMode, setIsLiveMode] = useState<boolean>(false);
   const [isSimulating, setIsSimulating] = useState<boolean>(true);
-  const [lastUpdated, setLastUpdated] = useState<string>(new Date().toLocaleTimeString('en-IN'));
+  const [lastUpdated, setLastUpdated] = useState<string>('--:--:-- IST');
 
   // Load hotspots from /api/hotspots on mount
   useEffect(() => {
+    setLastUpdated(
+      new Date().toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour12: true,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }) + ' IST'
+    );
     async function loadApiHotspots() {
       try {
         const res = await fetch('/api/hotspots');
@@ -44,7 +72,15 @@ export default function Home() {
           const json = await res.json();
           if (json.success && json.hotspots && json.hotspots.length > 0) {
             setHotspots(json.hotspots);
-            setLastUpdated(new Date().toLocaleTimeString('en-IN'));
+            setLastUpdated(
+              new Date().toLocaleTimeString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                hour12: true,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              }) + ' IST'
+            );
           }
         }
       } catch (err) {
@@ -53,6 +89,30 @@ export default function Home() {
     }
     loadApiHotspots();
   }, []);
+
+  // Automatically evaluate and execute automated emergency SMS dispatch on mount for critical hotspots
+  useEffect(() => {
+    async function runInitialAutoDispatches() {
+      const records: AutoDispatchRecord[] = [];
+      for (const h of hotspots) {
+        if (h.risk.riskLevel === 'Critical' || h.risk.riskLevel === 'High') {
+          const res = await executeAutoDispatchForHotspot(
+            h,
+            emergencyContacts,
+            settings.autoDispatchSettings || DEFAULT_AUTO_DISPATCH_SETTINGS,
+            records
+          );
+          if (res.success && res.record) {
+            records.push(res.record);
+          }
+        }
+      }
+      if (records.length > 0) {
+        setAutoDispatchRecords(records);
+      }
+    }
+    runInitialAutoDispatches();
+  }, [hotspots, emergencyContacts]);
 
   // System Settings State
   const [settings, setSettings] = useState<SystemSettings>({
@@ -101,7 +161,7 @@ export default function Home() {
     {
       id: 'INC-2026-0089',
       hotspotId: 'HOT-DL-003',
-      title: 'Ghazipur Waste Dump Methane Surface Fire',
+      title: 'GHAZIPUR WASTE DUMP METHANE SURFACE FIRE',
       state: 'Delhi NCR',
       district: 'East Delhi',
       status: 'Assigned',
@@ -130,12 +190,12 @@ export default function Home() {
       severity: 'Critical',
       title: 'CRITICAL HAZMAT FIRE DETECTED IN HAZIRA',
       message: 'Sudden 388.5 MW thermal spike in bulk chemical solvent storage yard (Surat, Gujarat). High population threat within 950m.',
-      timestamp: new Date().toISOString(),
+      timestamp: '2026-09-16T07:16:00.000Z',
       read: false,
       dispatches: [
         { channel: 'SMS', recipient: '+91 98765 43210', sentAt: '07:16 UTC', status: 'Delivered' },
         { channel: 'WhatsApp', recipient: 'Gujarat State Disaster Ops Group', sentAt: '07:16 UTC', status: 'Delivered' },
-        { channel: 'Email', recipient: 'district.collector@surat.gov.in', sentAt: '07:16 UTC', status: 'Delivered' },
+        { channel: 'Email', recipient: 'district.collector@surat.gov.in', status: 'Delivered', sentAt: '07:16 UTC' },
       ],
     },
     {
@@ -144,42 +204,28 @@ export default function Home() {
       severity: 'Critical',
       title: 'GHAZIPUR LANDFILL METHANE SMOLDERING ALERT',
       message: 'Persistent 85.4 MW thermal burn on Ghazipur waste mountain. High AQI impact on East Delhi & Delhi-Meerut Expressway.',
-      timestamp: new Date(Date.now() - 3600000).toISOString(),
+      timestamp: '2026-09-16T05:31:00.000Z',
       read: false,
       dispatches: [
         { channel: 'SMS', recipient: '+91 98111 22334', sentAt: '05:31 UTC', status: 'Delivered' },
-        { channel: 'Email', recipient: 'cpcb.alerts@nic.in', sentAt: '05:31 UTC', status: 'Delivered' },
+        { channel: 'Email', recipient: 'cpcb.alerts@nic.in', status: 'Delivered', sentAt: '05:31 UTC' },
       ],
     },
   ]);
-
-  // Real-time Telemetry Refresh Loop (Every 30s polls /api/hotspots backend dataset)
-  useEffect(() => {
-    if (!isSimulating) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch('/api/hotspots');
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.hotspots && json.hotspots.length > 0) {
-            setHotspots(json.hotspots);
-            setLastUpdated(new Date().toLocaleTimeString('en-IN'));
-          }
-        }
-      } catch (err) {
-        console.warn('Polling /api/hotspots error:', err);
-      }
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, [isSimulating]);
 
   // Actions
   const handleRefreshFIRMS = async () => {
     const res = await fetchFIRMSData(settings.firmsApiKey);
     setIsLiveMode(!res.isMock);
-    setLastUpdated(new Date().toLocaleTimeString('en-IN'));
+    setLastUpdated(
+      new Date().toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour12: true,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }) + ' IST'
+    );
   };
 
   const handleUpdateStatus = (id: string, newStatus: Hotspot['status']) => {
@@ -268,91 +314,148 @@ export default function Home() {
     );
   };
 
+  const handleAddContact = (contact: EmergencyContact) => {
+    setEmergencyContacts(prev => [contact, ...prev]);
+  };
+
+  const handleUpdateContact = (contact: EmergencyContact) => {
+    setEmergencyContacts(prev => prev.map(c => (c.id === contact.id ? contact : c)));
+  };
+
+  const handleDeleteContact = (id: string) => {
+    setEmergencyContacts(prev => prev.filter(c => c.id !== id));
+  };
+
+  const handleOpenDispatchModal = (hotspotId?: string) => {
+    const target = hotspots.find(h => h.id === hotspotId) || selectedHotspot || hotspots[0];
+    setDispatchTargetHotspot(target);
+    setIsDispatchModalOpen(true);
+  };
+
+  const handleOpenTimelineModal = (record: AutoDispatchRecord) => {
+    setSelectedTimelineRecord(record);
+    setIsTimelineModalOpen(true);
+  };
+
   const unreadAlertsCount = alerts.filter(a => !a.read).length;
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#F8FAFC] overflow-hidden text-slate-900 font-sans">
-      {/* Top Header per PPT Section 4 */}
-      <TopBar
-        isLiveMode={isLiveMode}
-        onToggleLiveMode={() => setIsLiveMode(!isLiveMode)}
-        isSimulating={isSimulating}
-        onToggleSimulation={() => setIsSimulating(!isSimulating)}
-        onRefreshFIRMS={handleRefreshFIRMS}
-        lastUpdated={lastUpdated}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        unreadAlertsCount={unreadAlertsCount}
-        onOpenAlerts={() => setCurrentTab('alerts')}
-      />
-
-      {/* Simplified Navigation Bar per PPT Section 2 */}
+    <div className="flex h-screen w-screen bg-[#F8FAFC] overflow-hidden text-slate-900 font-sans">
+      {/* 1. Left Vertical Command-Center Sidebar */}
       <Sidebar
         currentView={currentTab}
         onSelectView={setCurrentTab}
         currentUser={currentUser}
         onOpenAuth={() => setIsAuthOpen(true)}
-        onBackToLanding={() => setCurrentTab('map')}
         alertCount={unreadAlertsCount}
         incidentCount={incidents.length}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
 
-      {/* Main View Workspace */}
-      <main className="flex-1 flex overflow-hidden relative">
-        {currentTab === 'map' && (
-          <IntelligenceDashboard
-            hotspots={hotspots}
-            onSelectHotspot={setSelectedHotspot}
-            selectedHotspot={selectedHotspot}
-            onCloseDetails={() => setSelectedHotspot(null)}
-            onUpdateStatus={handleUpdateStatus}
-            onCreateIncident={handleCreateIncident}
-            currentUser={currentUser}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-          />
-        )}
+      {/* 2. Main Work Area Container */}
+      <div className="flex-1 flex flex-col overflow-hidden relative">
+        {/* Top Header */}
+        <TopBar
+          isLiveMode={isLiveMode}
+          onToggleLiveMode={() => setIsLiveMode(!isLiveMode)}
+          isSimulating={isSimulating}
+          onToggleSimulation={() => setIsSimulating(!isSimulating)}
+          onRefreshFIRMS={handleRefreshFIRMS}
+          lastUpdated={lastUpdated}
+          searchQuery={searchQuery}
+          onSearchChange={(q) => {
+            setSearchQuery(q);
+            if (!q.trim()) setSelectedCityLocation(null);
+          }}
+          onSelectLocation={(loc) => setSelectedCityLocation(loc)}
+          unreadAlertsCount={unreadAlertsCount}
+          onOpenAlerts={() => setCurrentTab('alerts')}
+        />
 
-        {currentTab === 'alerts' && (
-          <AlertsCenter
-            alerts={alerts}
-            onMarkRead={id => setAlerts(prev => prev.map(a => (a.id === id ? { ...a, read: true } : a)))}
-            onClearAlerts={() => setAlerts(prev => prev.filter(a => !a.read))}
-            onSelectHotspot={id => {
-              const target = hotspots.find(h => h.id === id);
-              if (target) {
-                setSelectedHotspot(target);
+        {/* View Workspace */}
+        <main className="flex-1 flex overflow-hidden relative">
+          {(currentTab === 'map' || currentTab === 'live_hotspots') && (
+            <IntelligenceDashboard
+              hotspots={hotspots}
+              onSelectHotspot={setSelectedHotspot}
+              selectedHotspot={selectedHotspot}
+              onCloseDetails={() => setSelectedHotspot(null)}
+              onUpdateStatus={handleUpdateStatus}
+              onCreateIncident={handleCreateIncident}
+              currentUser={currentUser}
+              searchQuery={searchQuery}
+              onSearchChange={(q) => {
+                setSearchQuery(q);
+                if (!q.trim()) setSelectedCityLocation(null);
+              }}
+              onOpenDispatch={handleOpenDispatchModal}
+              contactsList={emergencyContacts}
+              selectedCityLocation={selectedCityLocation}
+              radiusKm={radiusKm}
+              onSelectRadius={setRadiusKm}
+              onCloseCityLocation={() => setSelectedCityLocation(null)}
+            />
+          )}
+
+          {currentTab === 'alerts' && (
+            <AlertsCenter
+              alerts={alerts}
+              onMarkRead={id => setAlerts(prev => prev.map(a => (a.id === id ? { ...a, read: true } : a)))}
+              onClearAlerts={() => setAlerts(prev => prev.filter(a => !a.read))}
+              onSelectHotspot={id => {
+                const target = hotspots.find(h => h.id === id);
+                if (target) {
+                  setSelectedHotspot(target);
+                  setCurrentTab('map');
+                }
+              }}
+              onOpenDispatch={handleOpenDispatchModal}
+              autoDispatchRecords={autoDispatchRecords}
+              onOpenTimeline={handleOpenTimelineModal}
+            />
+          )}
+
+          {currentTab === 'incidents' && (
+            <IncidentTracker
+              incidents={incidents}
+              onUpdateIncidentStatus={handleUpdateIncidentStatus}
+              onAddIncidentNote={handleAddIncidentNote}
+              currentUser={currentUser}
+            />
+          )}
+
+          {currentTab === 'facilities' && (
+            <FacilitiesCatalog
+              hotspots={hotspots}
+              onSelectHotspot={h => {
+                setSelectedHotspot(h);
                 setCurrentTab('map');
-              }
-            }}
-          />
-        )}
+              }}
+            />
+          )}
 
-        {currentTab === 'incidents' && (
-          <IncidentTracker
-            incidents={incidents}
-            onUpdateIncidentStatus={handleUpdateIncidentStatus}
-            onAddIncidentNote={handleAddIncidentNote}
-            currentUser={currentUser}
-          />
-        )}
+          {currentTab === 'historical' && <HistoricalIntelligence hotspots={hotspots} />}
 
-        {currentTab === 'analytics' && <AnalyticsHub hotspots={hotspots} />}
+          {currentTab === 'analytics' && <AnalyticsHub hotspots={hotspots} />}
 
-        {currentTab === 'reports' && <ReportsGenerator hotspots={hotspots} incidents={incidents} />}
+          {currentTab === 'reports' && <ReportsGenerator hotspots={hotspots} incidents={incidents} />}
 
-        {currentTab === 'ai_model' && <AboutAIModel />}
+          {currentTab === 'risk_analysis' && <AboutAIModel />}
 
-        {currentTab === 'pitch' && <SIHPitchDeck />}
-
-        {currentTab === 'settings' && (
-          <AdminSettings
-            settings={settings}
-            onUpdateSettings={setSettings}
-            currentUser={currentUser}
-          />
-        )}
-      </main>
+          {currentTab === 'settings' && (
+            <AdminSettings
+              settings={settings}
+              onUpdateSettings={setSettings}
+              currentUser={currentUser}
+              contacts={emergencyContacts}
+              onAddContact={handleAddContact}
+              onUpdateContact={handleUpdateContact}
+              onDeleteContact={handleDeleteContact}
+            />
+          )}
+        </main>
+      </div>
 
       {/* Auth Persona Modal */}
       <AuthModal
@@ -360,6 +463,21 @@ export default function Home() {
         onClose={() => setIsAuthOpen(false)}
         currentUser={currentUser}
         onSelectUser={setCurrentUser}
+      />
+
+      {/* Intelligent Multi-Channel Emergency Dispatch Modal */}
+      <EmergencyDispatchModal
+        isOpen={isDispatchModalOpen}
+        onClose={() => setIsDispatchModalOpen(false)}
+        hotspot={dispatchTargetHotspot}
+        contactsList={emergencyContacts}
+      />
+
+      {/* 9-Step Live Dispatch Timeline Modal */}
+      <AutoDispatchTimelineModal
+        isOpen={isTimelineModalOpen}
+        onClose={() => setIsTimelineModalOpen(false)}
+        record={selectedTimelineRecord}
       />
     </div>
   );

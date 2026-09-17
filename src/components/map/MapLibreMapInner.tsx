@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Hotspot } from '../../types';
+import { GeocodedLocation, Hotspot } from '../../types';
 
 interface MapLibreMapInnerProps {
   hotspots: Hotspot[];
@@ -11,6 +11,8 @@ interface MapLibreMapInnerProps {
   onSelectHotspot: (hotspot: Hotspot) => void;
   mapCenter?: [number, number]; // [lat, lng] from props
   zoomLevel?: number;
+  selectedCityLocation?: GeocodedLocation | null;
+  radiusKm?: number;
 }
 
 // MapLibre Style Specification for 100% reliable tile rendering (No API key required)
@@ -43,10 +45,83 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
   onSelectHotspot,
   mapCenter = [20.5937, 78.9629],
   zoomLevel = 4.8,
+  selectedCityLocation,
+  radiusKm = 25,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
+  const cityMarkerRef = useRef<maplibregl.Marker | null>(null);
+
+  // Render City/Location Marker & Fly To Location
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (cityMarkerRef.current) {
+      cityMarkerRef.current.remove();
+      cityMarkerRef.current = null;
+    }
+
+    if (selectedCityLocation) {
+      const { latitude, longitude, displayName } = selectedCityLocation;
+
+      const el = document.createElement('div');
+      el.className = 'custom-city-location-marker';
+      el.style.width = '32px';
+      el.style.height = '32px';
+      el.style.cursor = 'pointer';
+
+      el.innerHTML = `
+        <div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
+          <div style="
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(37, 99, 235, 0.25);
+            animation: pulse-ring-light 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+          "></div>
+          <div style="
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #2563EB;
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: bold;
+          ">📍</div>
+        </div>
+      `;
+
+      const popupHtml = `
+        <div style="font-family: ui-sans-serif, system-ui, sans-serif; padding: 8px 12px; background: #1E293B; color: #FFFFFF; border-radius: 6px; font-size: 11px; font-weight: 600;">
+          🏙️ ${displayName}
+        </div>
+      `;
+
+      const popup = new maplibregl.Popup({ offset: 16, closeButton: false }).setHTML(popupHtml);
+
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat([longitude, latitude])
+        .setPopup(popup)
+        .addTo(map);
+
+      cityMarkerRef.current = marker;
+
+      map.flyTo({
+        center: [longitude, latitude],
+        zoom: 10,
+        duration: 1200,
+        essential: true,
+      });
+    }
+  }, [selectedCityLocation]);
 
   // 1. Initialize MapLibre GL JS Map
   useEffect(() => {

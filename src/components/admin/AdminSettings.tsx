@@ -1,26 +1,30 @@
 import React, { useState } from 'react';
-import { SystemSettings, UserProfile, AuditLogItem } from '../../types';
-import { Settings, Key, Sliders, Shield, Bell, Check, Save, UserCheck, Activity } from 'lucide-react';
+import { EmergencyContact, SystemSettings, UserProfile, AuditLogItem } from '../../types';
+import { EmergencyContactsManager } from './EmergencyContactsManager';
+import { Settings, Key, Sliders, Shield, Bell, Check, Save, UserCheck, Activity, Smartphone, Radio, PhoneCall } from 'lucide-react';
 
 interface AdminSettingsProps {
   settings: SystemSettings;
   onUpdateSettings: (newSettings: SystemSettings) => void;
   currentUser: UserProfile;
+  contacts: EmergencyContact[];
+  onAddContact: (contact: EmergencyContact) => void;
+  onUpdateContact: (contact: EmergencyContact) => void;
+  onDeleteContact: (id: string) => void;
 }
 
 export const AdminSettings: React.FC<AdminSettingsProps> = ({
   settings,
   onUpdateSettings,
   currentUser,
+  contacts,
+  onAddContact,
+  onUpdateContact,
+  onDeleteContact,
 }) => {
   const [formSettings, setFormSettings] = useState<SystemSettings>(settings);
+  const [activeTab, setActiveTab] = useState<'system' | 'contacts' | 'telecom'>('system');
   const [isSaved, setIsSaved] = useState<boolean>(false);
-
-  const mockAuditLogs: AuditLogItem[] = [
-    { id: 'log-1', timestamp: '2026-09-05 08:24 IST', user: 'Dr. Rajesh Verma', action: 'API Key Update', details: 'Configured NASA FIRMS VIIRS MAP_KEY' },
-    { id: 'log-2', timestamp: '2026-09-05 07:15 IST', user: 'Priya Sundaram', action: 'Status Change', details: 'Escalated HOT-GJ-002 to Active Fire' },
-    { id: 'log-3', timestamp: '2026-09-05 06:40 IST', user: 'System Sentinel', action: 'FIRMS Ingestion Sync', details: 'Ingested 50 satellite passes from VIIRS' },
-  ];
 
   const handleSave = () => {
     onUpdateSettings(formSettings);
@@ -38,9 +42,9 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
               <Settings className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">System Admin & Settings</h1>
+              <h1 className="text-xl font-bold text-slate-900">System Admin & Telecommunications Settings</h1>
               <p className="text-xs text-slate-500">
-                Configure satellite API keys, OSM search radii, and risk algorithm criteria
+                Configure satellite API keys, Emergency Contacts directory, and SMS / WhatsApp / Email gateways
               </p>
             </div>
           </div>
@@ -54,53 +58,289 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
           </button>
         </div>
 
-        {/* NASA FIRMS API Key Configuration */}
-        <div className="bg-white border border-slate-200 p-5 rounded-xl space-y-3 shadow-2xs">
-          <div className="flex items-center space-x-2 border-b border-slate-100 pb-2">
-            <Key className="w-4 h-4 text-blue-600" />
-            <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">NASA FIRMS API Key Configuration</h3>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-700 font-medium block">
-              NASA FIRMS MAP_KEY (24-character hexadecimal key)
-            </label>
-            <input
-              type="text"
-              value={formSettings.firmsApiKey}
-              onChange={e => setFormSettings({ ...formSettings, firmsApiKey: e.target.value })}
-              placeholder="e.g. 8a9f3b21c4e7d90e2f1a654c or MOCK_KEY"
-              className="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-md p-2.5 text-xs font-mono text-slate-900 outline-none"
-            />
-            <p className="text-[11px] text-slate-500">
-              Set to <code>MOCK_KEY</code> to automatically use simulated Indian satellite telemetry feeds.
-            </p>
-          </div>
+        {/* Tab Navigation */}
+        <div className="flex space-x-2 border-b border-slate-200">
+          <button
+            onClick={() => setActiveTab('system')}
+            className={`px-4 py-2 text-xs font-bold border-b-2 transition ${
+              activeTab === 'system'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            System Parameters & Satellite Keys
+          </button>
+          <button
+            onClick={() => setActiveTab('contacts')}
+            className={`px-4 py-2 text-xs font-bold border-b-2 transition ${
+              activeTab === 'contacts'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Emergency Contacts Directory ({contacts.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('telecom')}
+            className={`px-4 py-2 text-xs font-bold border-b-2 transition ${
+              activeTab === 'telecom'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Telecommunications Gateway (SMS / WhatsApp / Email)
+          </button>
         </div>
 
-        {/* OSM Radius Buffer */}
-        <div className="bg-white border border-slate-200 p-5 rounded-xl space-y-3 shadow-2xs">
-          <div className="flex items-center space-x-2 border-b border-slate-100 pb-2">
-            <Sliders className="w-4 h-4 text-blue-600" />
-            <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">OSM Spatial Search Buffer</h3>
-          </div>
+        {activeTab === 'system' && (
+          <div className="space-y-6">
+            {/* NASA FIRMS API Key Configuration */}
+            <div className="bg-white border border-slate-200 p-5 rounded-xl space-y-3 shadow-2xs">
+              <div className="flex items-center space-x-2 border-b border-slate-100 pb-2">
+                <Key className="w-4 h-4 text-blue-600" />
+                <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">NASA FIRMS API Key Configuration</h3>
+              </div>
 
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-slate-600 font-medium">Overpass Buffer Radius:</span>
-              <span className="font-bold font-mono text-blue-600">{formSettings.osmRadiusKm} km</span>
+              <div className="space-y-1.5">
+                <label className="text-xs text-slate-700 font-medium block">
+                  NASA FIRMS MAP_KEY (24-character hexadecimal key)
+                </label>
+                <input
+                  type="text"
+                  value={formSettings.firmsApiKey}
+                  onChange={e => setFormSettings({ ...formSettings, firmsApiKey: e.target.value })}
+                  placeholder="e.g. 8a9f3b21c4e7d90e2f1a654c or MOCK_KEY"
+                  className="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-md p-2.5 text-xs font-mono text-slate-900 outline-none"
+                />
+                <p className="text-[11px] text-slate-500">
+                  Set to <code>MOCK_KEY</code> to automatically use simulated Indian satellite telemetry feeds.
+                </p>
+              </div>
             </div>
-            <input
-              type="range"
-              min={0.5}
-              max={5.0}
-              step={0.5}
-              value={formSettings.osmRadiusKm}
-              onChange={e => setFormSettings({ ...formSettings, osmRadiusKm: parseFloat(e.target.value) })}
-              className="w-full accent-blue-600 cursor-pointer"
+
+            {/* OSM Radius Buffer */}
+            <div className="bg-white border border-slate-200 p-5 rounded-xl space-y-3 shadow-2xs">
+              <div className="flex items-center space-x-2 border-b border-slate-100 pb-2">
+                <Sliders className="w-4 h-4 text-blue-600" />
+                <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">OSM Spatial Search Buffer</h3>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-600 font-medium">Overpass Buffer Radius:</span>
+                  <span className="font-bold font-mono text-blue-600">{formSettings.osmRadiusKm} km</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={5.0}
+                  step={0.5}
+                  value={formSettings.osmRadiusKm}
+                  onChange={e => setFormSettings({ ...formSettings, osmRadiusKm: parseFloat(e.target.value) })}
+                  className="w-full accent-blue-600 cursor-pointer"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'contacts' && (
+          <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-2xs">
+            <EmergencyContactsManager
+              contacts={contacts}
+              onAddContact={onAddContact}
+              onUpdateContact={onUpdateContact}
+              onDeleteContact={onDeleteContact}
             />
           </div>
-        </div>
+        )}
+
+        {activeTab === 'telecom' && (
+          <div className="space-y-6">
+            {/* Automatic Emergency Dispatch Configuration */}
+            <div className="bg-white border-2 border-blue-500/40 p-5 rounded-xl space-y-4 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div className="flex items-center space-x-2">
+                  <Radio className="w-5 h-5 text-blue-600 animate-pulse" />
+                  <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">
+                    Automatic Emergency SMS Dispatch Controls
+                  </h3>
+                </div>
+                <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">
+                  ZERO-OPERATOR DISPATCH
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                {/* Auto Dispatch Toggle */}
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+                  <label className="font-bold text-slate-900 block">Auto Emergency SMS Dispatch</label>
+                  <select
+                    value={formSettings.autoDispatchSettings?.autoDispatchEnabled ? 'ON' : 'OFF'}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        autoDispatchSettings: {
+                          ...(prev.autoDispatchSettings || ({} as any)),
+                          autoDispatchEnabled: e.target.value === 'ON',
+                        },
+                      }))
+                    }
+                    className="w-full bg-white border border-slate-200 rounded p-1.5 font-bold outline-none"
+                  >
+                    <option value="ON">ENABLED (ON)</option>
+                    <option value="OFF">DISABLED (OFF)</option>
+                  </select>
+                </div>
+
+                {/* Operating Mode */}
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+                  <label className="font-bold text-slate-900 block">Operating Mode</label>
+                  <select
+                    value={formSettings.autoDispatchSettings?.operatingMode || 'DEMO'}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        autoDispatchSettings: {
+                          ...(prev.autoDispatchSettings || ({} as any)),
+                          operatingMode: e.target.value as any,
+                        },
+                      }))
+                    }
+                    className="w-full bg-white border border-slate-200 rounded p-1.5 font-bold outline-none"
+                  >
+                    <option value="DEMO">DEMO MODE (Simulated SMS)</option>
+                    <option value="LIVE">LIVE MODE (Carrier Gateway)</option>
+                  </select>
+                </div>
+
+                {/* Min Severity Threshold */}
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1">
+                  <label className="font-bold text-slate-900 block">Minimum Severity Threshold</label>
+                  <select
+                    value={formSettings.autoDispatchSettings?.minRiskLevel || 'Critical'}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        autoDispatchSettings: {
+                          ...(prev.autoDispatchSettings || ({} as any)),
+                          minRiskLevel: e.target.value as any,
+                        },
+                      }))
+                    }
+                    className="w-full bg-white border border-slate-200 rounded p-1.5 font-bold outline-none"
+                  >
+                    <option value="Critical">CRITICAL ONLY</option>
+                    <option value="High">HIGH & CRITICAL</option>
+                    <option value="Medium">ALL ANOMALIES</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs pt-1">
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Min Confidence Cutoff (%)</label>
+                  <input
+                    type="number"
+                    value={formSettings.autoDispatchSettings?.minConfidencePct ?? 80}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        autoDispatchSettings: {
+                          ...(prev.autoDispatchSettings || ({} as any)),
+                          minConfidencePct: parseInt(e.target.value, 10),
+                        },
+                      }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded p-1.5 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Max Dispatch Radius (km)</label>
+                  <input
+                    type="number"
+                    value={formSettings.autoDispatchSettings?.maxRadiusKm ?? 50}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        autoDispatchSettings: {
+                          ...(prev.autoDispatchSettings || ({} as any)),
+                          maxRadiusKm: parseFloat(e.target.value),
+                        },
+                      }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded p-1.5 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Cooldown Window (mins)</label>
+                  <input
+                    type="number"
+                    value={formSettings.autoDispatchSettings?.cooldownMinutes ?? 60}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        autoDispatchSettings: {
+                          ...(prev.autoDispatchSettings || ({} as any)),
+                          cooldownMinutes: parseInt(e.target.value, 10),
+                        },
+                      }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded p-1.5 font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Normal SMS Gateway Config */}
+            <div className="bg-white border border-slate-200 p-5 rounded-xl space-y-4 shadow-2xs">
+              <div className="flex items-center space-x-2 border-b border-slate-100 pb-2">
+                <Smartphone className="w-4 h-4 text-emerald-600" />
+                <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">
+                  Normal SMS Gateway (Offline / Data-Independent Fallback)
+                </h3>
+              </div>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Configure server-side SMS Provider API parameters (`SMS_PROVIDER`, `SMS_API_KEY`, `SMS_FROM_NUMBER`).
+                If empty, the system runs in zero-dependency <strong>DEMO MODE</strong> labeled <code>"DEMO — SMS SIMULATED"</code>.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">SMS Gateway Provider</label>
+                  <input
+                    type="text"
+                    value={formSettings.telecomConfig?.smsProvider || 'Twilio / SMSIndia / Mock'}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        telecomConfig: { ...prev.telecomConfig, smsProvider: e.target.value } as any,
+                      }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded-md p-2 text-slate-900 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">SMS Sender Number / ID</label>
+                  <input
+                    type="text"
+                    value={formSettings.telecomConfig?.smsFromNumber || '+91 1800 00 101'}
+                    onChange={e =>
+                      setFormSettings(prev => ({
+                        ...prev,
+                        telecomConfig: { ...prev.telecomConfig, smsFromNumber: e.target.value } as any,
+                      }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded-md p-2 text-slate-900 outline-none font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

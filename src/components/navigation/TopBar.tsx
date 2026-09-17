@@ -8,8 +8,12 @@ import {
   Activity,
   Satellite,
   ShieldCheck,
-  Flame
+  Flame,
+  MapPin
 } from 'lucide-react';
+
+import { GeocodedLocation } from '../../types';
+import { LocationSearchBar } from './LocationSearchBar';
 
 interface TopBarProps {
   isLiveMode: boolean;
@@ -22,6 +26,9 @@ interface TopBarProps {
   onSearchChange: (q: string) => void;
   unreadAlertsCount: number;
   onOpenAlerts: () => void;
+  onSelectLocation?: (location: GeocodedLocation) => void;
+  pageTitle?: string;
+  pageSubtitle?: string;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -35,13 +42,26 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSearchChange,
   unreadAlertsCount,
   onOpenAlerts,
+  onSelectLocation,
+  pageTitle = 'India Fire Intelligence Command Center',
+  pageSubtitle = 'Satellite + AI + GIS Real-Time Disaster & Hotspot Monitoring',
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
+  const [mounted, setMounted] = useState<boolean>(false);
 
   useEffect(() => {
+    setMounted(true);
     const updateTime = () => {
       const now = new Date();
-      setTimeStr(now.toLocaleTimeString('en-IN', { hour12: false }) + ' IST');
+      setTimeStr(
+        now.toLocaleTimeString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          hour12: true,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }) + ' IST'
+      );
     };
     updateTime();
     const interval = setInterval(updateTime, 1000);
@@ -49,80 +69,66 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, []);
 
   return (
-    <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shrink-0 text-slate-900 z-30 shadow-sm">
-      {/* Left: Title / Logo Area per PPT Section 4 */}
+    <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shrink-0 text-slate-900 z-20 shadow-2xs">
+      {/* Left Title & Description */}
       <div className="flex items-center space-x-3">
-        <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-          <Flame className="w-5 h-5 fill-white" />
-        </div>
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="font-extrabold text-base tracking-tight text-slate-900">FIRE SENTINEL INDIA</h1>
+            <h1 className="font-extrabold text-base tracking-tight text-slate-900">{pageTitle}</h1>
             <span className="bg-blue-50 border border-blue-200 text-blue-700 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-              SIH 26162 | Team IntelNova
+              SIH 26162
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-medium">
-            AI-Powered Industrial Fire Detection & Risk Assessment
+          <p className="text-xs text-slate-500 font-medium mt-0.5">
+            {pageSubtitle}
           </p>
         </div>
       </div>
 
-      {/* Right: Search, System Active Indicator & Telemetry Controls */}
+      {/* Center/Right: District & City Nominatim Geocoding Search & Controls */}
       <div className="flex items-center space-x-3 text-xs">
-        {/* Quick Search */}
-        <div className="relative w-64 hidden md:block">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={e => onSearchChange(e.target.value)}
-            placeholder="Search facility, district, state..."
-            className="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-md pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 outline-none transition"
+        {/* Nominatim Geocoding Location Search Bar */}
+        <div className="w-88 hidden md:block">
+          <LocationSearchBar
+            onSelectLocation={loc => {
+              onSearchChange(loc.name);
+              if (onSelectLocation) onSelectLocation(loc);
+            }}
           />
         </div>
 
-        {/* System Active Status Pill per PPT */}
-        <div className="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1.5 rounded-md font-semibold text-xs">
+        {/* Live NASA Status Pill */}
+        <div className="flex items-center space-x-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1.5 rounded-lg font-semibold text-xs">
           <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-          <span>System Active</span>
+          <span>● NASA FIRMS Live</span>
+          <span className="text-[10px] text-emerald-600 font-mono hidden xl:inline">
+            ({mounted ? lastUpdated || 'Synced' : 'Synced'})
+          </span>
         </div>
 
-        {/* Telemetry Stream Trigger */}
-        <button
-          onClick={onToggleSimulation}
-          className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-md border font-medium transition text-xs ${
-            isSimulating
-              ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-          }`}
-          title="Periodically injects live satellite thermal anomalies"
-        >
-          <Radio className={`w-3.5 h-3.5 ${isSimulating ? 'animate-pulse text-blue-600' : ''}`} />
-          <span>Telemetry Stream</span>
-        </button>
-
-        {/* Manual Refresh FIRMS */}
+        {/* Sync FIRMS Trigger */}
         <button
           onClick={onRefreshFIRMS}
-          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition text-xs font-medium"
-          title="Manually sync NASA FIRMS"
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition text-xs font-semibold shadow-2xs"
+          title="Sync NASA FIRMS Live Telemetry"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+          <RefreshCw className="w-3.5 h-3.5 text-blue-600" />
           <span>Sync FIRMS</span>
         </button>
 
-        {/* Real-time Clock */}
+        {/* Real-time Clock (SSR-Safe Hydration Guaranteed) */}
         <div className="hidden lg:flex items-center space-x-1.5 text-slate-500 border-l border-slate-200 pl-3">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
-          <span className="font-mono text-slate-700 font-medium">{timeStr}</span>
+          <span className="font-mono text-slate-700 font-bold">
+            {mounted ? timeStr : '--:--:-- IST'}
+          </span>
         </div>
 
         {/* Alert Bell Trigger */}
         <button
           onClick={onOpenAlerts}
-          className="relative p-2 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition"
-          title="View Smart Alerts"
+          className="relative p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition shadow-2xs"
+          title="View Active Smart Alerts"
         >
           <Bell className="w-4 h-4 text-slate-600" />
           {unreadAlertsCount > 0 && (

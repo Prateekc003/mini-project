@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AlertNotification, RiskLevel } from '../../types';
+import React, { useState, useEffect } from 'react';
+import { AlertNotification, AutoDispatchRecord, RiskLevel } from '../../types';
 import {
   Bell,
   AlertTriangle,
@@ -9,7 +9,10 @@ import {
   MessageSquare,
   Send,
   Filter,
-  Trash2
+  Trash2,
+  Clock,
+  Radio,
+  Smartphone
 } from 'lucide-react';
 
 interface AlertsCenterProps {
@@ -17,6 +20,9 @@ interface AlertsCenterProps {
   onMarkRead: (id: string) => void;
   onClearAlerts: () => void;
   onSelectHotspot: (hotspotId: string) => void;
+  onOpenDispatch?: (hotspotId: string) => void;
+  autoDispatchRecords?: AutoDispatchRecord[];
+  onOpenTimeline?: (record: AutoDispatchRecord) => void;
 }
 
 export const AlertsCenter: React.FC<AlertsCenterProps> = ({
@@ -24,8 +30,16 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({
   onMarkRead,
   onClearAlerts,
   onSelectHotspot,
+  onOpenDispatch,
+  autoDispatchRecords = [],
+  onOpenTimeline,
 }) => {
   const [severityFilter, setSeverityFilter] = useState<RiskLevel | 'All'>('All');
+  const [mounted, setMounted] = useState<boolean>(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const filteredAlerts = alerts.filter(
     a => severityFilter === 'All' || a.severity === severityFilter
@@ -131,7 +145,9 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({
                           {alert.severity} SEVERITY
                         </span>
                         <span className="text-xs font-mono text-slate-400">
-                          {new Date(alert.timestamp).toLocaleString('en-IN')}
+                          {mounted
+                            ? new Date(alert.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+                            : alert.timestamp}
                         </span>
                       </div>
 
@@ -139,6 +155,58 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({
                       <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
                         {alert.message}
                       </p>
+
+                      {/* AUTOMATIC RESPONSE ACTIVATED CARD */}
+                      {(() => {
+                        const autoRecord = autoDispatchRecords.find(r => r.hotspotId === alert.hotspotId);
+                        if (!autoRecord) return null;
+                        return (
+                          <div className="mt-3 bg-[#0D1424] border border-blue-500/40 p-3.5 rounded-xl space-y-2 text-xs">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-2">
+                                <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+                                <span className="font-bold text-blue-400 uppercase text-[10px] tracking-wider">
+                                  🤖 AUTOMATIC RESPONSE ACTIVATED
+                                </span>
+                              </div>
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold font-mono">
+                                {autoRecord.isDemoMode ? '⚪ DEMO — SMS SIMULATED' : '🟢 SENT ✓'}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-300 font-mono pt-1 border-t border-slate-800/80">
+                              <div>
+                                <span className="text-slate-400 font-sans">Nearest Fire Station: </span>
+                                <strong className="text-white font-sans">{autoRecord.primaryStation.name}</strong> ({autoRecord.distanceKm} km)
+                              </div>
+                              <div>
+                                <span className="text-slate-400 font-sans">SMS Contact: </span>
+                                <strong className="text-cyan-400 font-mono">{autoRecord.maskedPhone}</strong>
+                              </div>
+                            </div>
+
+                            {autoRecord.isRerouted && (
+                              <p className="text-[10px] text-amber-400 font-medium pt-1">
+                                ⚠ Automatic Reroute: Primary station offline — failover unit auto-selected.
+                              </p>
+                            )}
+
+                            {onOpenTimeline && (
+                              <div className="pt-1 flex items-center justify-between border-t border-slate-800/60 text-[10px]">
+                                <span className="text-slate-500 font-sans">
+                                  Cellular SMS infrastructure • No recipient mobile data required
+                                </span>
+                                <button
+                                  onClick={() => onOpenTimeline(autoRecord)}
+                                  className="font-bold text-cyan-400 hover:text-cyan-300 underline font-sans flex items-center space-x-1"
+                                >
+                                  <span>View Live 9-Step Timeline →</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {/* Automated Dispatches */}
                       <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
@@ -159,17 +227,26 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-col md:flex-row items-end md:items-center space-y-2 md:space-y-0 md:space-x-2">
+                    {onOpenDispatch && (
+                      <button
+                        onClick={() => onOpenDispatch(alert.hotspotId)}
+                        className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-xs"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>SEND EMERGENCY ALERT</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => onSelectHotspot(alert.hotspotId)}
-                      className="px-3 py-1.5 rounded-md bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition"
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition border border-slate-700"
                     >
                       View Map
                     </button>
                     {!alert.read && (
                       <button
                         onClick={() => onMarkRead(alert.id)}
-                        className="p-1.5 rounded-md bg-[#0A0E1A] hover:bg-[#1A2336] text-slate-400 hover:text-white border border-slate-800 transition"
+                        className="p-1.5 rounded-lg bg-[#0A0E1A] hover:bg-[#1A2336] text-slate-400 hover:text-white border border-slate-800 transition"
                         title="Mark as Read"
                       >
                         <CheckCircle2 className="w-4 h-4" />

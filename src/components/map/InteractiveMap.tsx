@@ -2,7 +2,7 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { Hotspot } from '../../types';
+import { GeocodedLocation, Hotspot } from '../../types';
 import { Loader2, MapPin } from 'lucide-react';
 
 const MapLibreMapInner = dynamic(() => import('./MapLibreMapInner'), {
@@ -21,6 +21,8 @@ interface InteractiveMapProps {
   onSelectHotspot: (hotspot: Hotspot) => void;
   mapCenter?: [number, number];
   zoomLevel?: number;
+  selectedCityLocation?: GeocodedLocation | null;
+  radiusKm?: number;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = (props) => {

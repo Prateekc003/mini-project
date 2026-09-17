@@ -1113,12 +1113,17 @@ export function generateAdditionalSeedHotspots(): Hotspot[] {
     const id = `HOT-SEED-${(idx + 11).toString().padStart(3, '0')}`;
     const confidence = 85 + Math.floor(Math.random() * 14);
 
+    const firmsLat = Number((r.lat + (Math.random() - 0.5) * 0.02).toFixed(4));
+    const firmsLng = Number((r.lng + (Math.random() - 0.5) * 0.02).toFixed(4));
+
     generated.push({
       id,
+      latitude: firmsLat,
+      longitude: firmsLng,
       firms: {
         id: `FIRMS-2026-0905-${(idx + 11).toString().padStart(3, '0')}`,
-        latitude: Number((r.lat + (Math.random() - 0.5) * 0.02).toFixed(4)),
-        longitude: Number((r.lng + (Math.random() - 0.5) * 0.02).toFixed(4)),
+        latitude: firmsLat,
+        longitude: firmsLng,
         brightness: Number((350 + Math.random() * 80).toFixed(1)),
         scan: 1.1,
         track: 1.0,

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Hotspot, UserProfile } from '../../types';
+import { EmergencyContact, Hotspot, UserProfile } from '../../types';
 import { downloadPDFSummaryReport } from '../../services/reportExporter';
+import { getNearestEmergencyUnit, maskPhoneNumber } from '../../services/emergencyContactService';
 import {
   X,
   Flame,
@@ -21,7 +22,10 @@ import {
   PlusCircle,
   Image as ImageIcon,
   Copy,
-  Check
+  Check,
+  Send,
+  PhoneCall,
+  Smartphone
 } from 'lucide-react';
 
 interface HotspotDetailsPanelProps {
@@ -30,6 +34,8 @@ interface HotspotDetailsPanelProps {
   onUpdateStatus: (id: string, newStatus: Hotspot['status']) => void;
   onCreateIncident: (hotspot: Hotspot) => void;
   currentUser: UserProfile;
+  onOpenDispatch?: (hotspotId: string) => void;
+  contactsList?: EmergencyContact[];
 }
 
 export const HotspotDetailsPanel: React.FC<HotspotDetailsPanelProps> = ({
@@ -38,6 +44,8 @@ export const HotspotDetailsPanel: React.FC<HotspotDetailsPanelProps> = ({
   onUpdateStatus,
   onCreateIncident,
   currentUser,
+  onOpenDispatch,
+  contactsList,
 }) => {
   const [analystNoteText, setAnalystNoteText] = useState<string>(hotspot?.analystNotes || '');
   const [isSavedNote, setIsSavedNote] = useState<boolean>(false);
@@ -125,19 +133,64 @@ export const HotspotDetailsPanel: React.FC<HotspotDetailsPanelProps> = ({
           </div>
 
           <div className="bg-slate-50 border border-slate-200 p-3 rounded-lg text-center">
-            <div className="text-[10px] text-slate-500 font-medium mb-0.5">AI Category</div>
-            <div className="text-xs font-bold text-slate-900 truncate">{hotspot.classification}</div>
-            <div className="text-[9px] text-emerald-600 font-semibold mt-0.5">
-              {hotspot.aiBreakdown.confidencePct}% Conf
-            </div>
-          </div>
-
-          <div className="bg-slate-50 border border-slate-200 p-3 rounded-lg text-center">
             <div className="text-[10px] text-slate-500 font-medium mb-0.5">Persistence</div>
             <div className="text-xs font-bold text-blue-600">{hotspot.persistence.pattern}</div>
             <div className="text-[9px] text-slate-500 mt-0.5">{hotspot.persistence.recurrenceCount} Satellite Passes</div>
           </div>
         </div>
+
+        {/* Emergency Dispatch Quick Panel */}
+        {(() => {
+          const nearestUnit = getNearestEmergencyUnit(lat, lng, contactsList);
+          return (
+            <div className="bg-red-50/80 border-2 border-red-500/30 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Flame className="w-4 h-4 text-red-600 animate-pulse" />
+                  <h3 className="font-extrabold text-xs text-red-900 uppercase tracking-wide">
+                    Nearest Emergency Response Unit
+                  </h3>
+                </div>
+                {nearestUnit && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white font-mono font-bold text-xs">
+                    {nearestUnit.distanceKm} km away
+                  </span>
+                )}
+              </div>
+
+              {nearestUnit ? (
+                <div className="bg-white border border-red-100 p-3 rounded-lg text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-bold text-slate-900">{nearestUnit.name}</p>
+                      <p className="text-[11px] text-slate-500">{nearestUnit.organization}</p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                      {nearestUnit.availability}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px] text-slate-600 font-mono">
+                    <span>SMS Contact: {maskPhoneNumber(nearestUnit.phone)}</span>
+                    <span>Est. Response: ~{nearestUnit.estimatedResponseTimeMin || 10} min</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-600">Auto-identifying nearest fire command station...</p>
+              )}
+
+              {onOpenDispatch && (
+                <button
+                  onClick={() => onOpenDispatch(hotspot.id)}
+                  className="w-full py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center justify-center space-x-2 shadow-xs"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>DISPATCH MULTI-CHANNEL EMERGENCY ALERT</span>
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         {/* SECTION 13 & 5: NASA VIIRS THERMAL ANOMALY TELEMETRY CARD */}
         <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3">
