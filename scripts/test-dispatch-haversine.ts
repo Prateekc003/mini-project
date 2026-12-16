@@ -59,6 +59,23 @@ assert(messagePayload.includes('388.5 MW'), 'Message payload includes FRP therma
 const smsFallbackNotice = 'OFFLINE / MOBILE DATA INDEPENDENT';
 assert(smsFallbackNotice.includes('OFFLINE'), 'Normal SMS is prioritized as offline signaling fallback');
 
+// Test 7: Format Medium Risk Warning Alert Message Payload
+const mediumMsgPayload = formatEmergencyAlertMessage({
+  id: 'HOT-MH-004',
+  latitude: 19.0144,
+  longitude: 72.9031,
+  locationName: 'Trombay Industrial Estate',
+  district: 'Mumbai Suburban',
+  state: 'Maharashtra',
+  frpMw: 48.2,
+  riskLevel: 'Medium',
+  classification: 'Factory / Industrial Unit',
+});
+
+assert(mediumMsgPayload.includes('[FIREGUARD AI MEDIUM RISK WARNING]'), 'Medium Risk message payload includes warning header');
+assert(mediumMsgPayload.includes('verify and monitor'), 'Medium Risk message payload requests verification and monitoring');
+assert(mediumMsgPayload.includes('https://fireguard-ai.gov.in/map?id=HOT-MH-004'), 'Medium Risk message payload includes direct GIS map link');
+
 console.log('\n==================================================');
 console.log(`RESULTS: ${passCount} PASSED, ${failCount} FAILED`);
 console.log('==================================================');

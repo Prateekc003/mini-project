@@ -52,6 +52,7 @@ export default function Home() {
   // Live / Simulation States
   const [isLiveMode, setIsLiveMode] = useState<boolean>(false);
   const [isSimulating, setIsSimulating] = useState<boolean>(true);
+  const [isLoadingFIRMS, setIsLoadingFIRMS] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<string>('--:--:-- IST');
 
   // Load hotspots from /api/hotspots on mount
@@ -66,6 +67,7 @@ export default function Home() {
       }) + ' IST'
     );
     async function loadApiHotspots() {
+      setIsLoadingFIRMS(true);
       try {
         const res = await fetch('/api/hotspots');
         if (res.ok) {
@@ -82,20 +84,24 @@ export default function Home() {
               }) + ' IST'
             );
           }
+        } else {
+          console.error('[FireGuard AI FIRMS Error] Failed to fetch hotspots API:', res.status, res.statusText);
         }
       } catch (err) {
-        console.warn('API hotspots fetch fallback to seed:', err);
+        console.error('[FireGuard AI FIRMS Error] Exception during hotspots fetch:', err);
+      } finally {
+        setIsLoadingFIRMS(false);
       }
     }
     loadApiHotspots();
   }, []);
 
-  // Automatically evaluate and execute automated emergency SMS dispatch on mount for critical hotspots
+  // Automatically evaluate and execute automated emergency SMS dispatch on mount for critical, high, and medium hotspots
   useEffect(() => {
     async function runInitialAutoDispatches() {
       const records: AutoDispatchRecord[] = [];
       for (const h of hotspots) {
-        if (h.risk.riskLevel === 'Critical' || h.risk.riskLevel === 'High') {
+        if (h.risk.riskLevel === 'Critical' || h.risk.riskLevel === 'High' || h.risk.riskLevel === 'Medium') {
           const res = await executeAutoDispatchForHotspot(
             h,
             emergencyContacts,
@@ -211,21 +217,41 @@ export default function Home() {
         { channel: 'Email', recipient: 'cpcb.alerts@nic.in', status: 'Delivered', sentAt: '05:31 UTC' },
       ],
     },
+    {
+      id: 'ALT-103',
+      hotspotId: 'HOT-MH-004',
+      severity: 'Medium',
+      title: 'MEDIUM RISK FIRE ACTIVITY WARNING — TROMBAY',
+      message: 'Medium Risk Fire Activity Detected: A potential thermal hotspot has been identified near Trombay Industrial Estate. Please verify and monitor the event. Event ID: HOT-MH-004, Confidence: 88.5%, Coordinates: 19.0144°N, 72.9031°E, FRP: 48.2 MW.',
+      timestamp: '2026-09-16T08:05:00.000Z',
+      read: false,
+      dispatches: [
+        { channel: 'SMS', recipient: '+91 98200 11223', sentAt: '08:05 UTC', status: 'Delivered' },
+        { channel: 'Email', recipient: 'mcgm.disaster@maharashtra.gov.in', status: 'Delivered', sentAt: '08:05 UTC' },
+      ],
+    },
   ]);
 
   // Actions
   const handleRefreshFIRMS = async () => {
-    const res = await fetchFIRMSData(settings.firmsApiKey);
-    setIsLiveMode(!res.isMock);
-    setLastUpdated(
-      new Date().toLocaleTimeString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        hour12: true,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      }) + ' IST'
-    );
+    setIsLoadingFIRMS(true);
+    try {
+      const res = await fetchFIRMSData(settings.firmsApiKey);
+      setIsLiveMode(!res.isMock);
+      setLastUpdated(
+        new Date().toLocaleTimeString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          hour12: true,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }) + ' IST'
+      );
+    } catch (err) {
+      console.error('[FireGuard AI FIRMS Error] Failed to refresh FIRMS telemetry:', err);
+    } finally {
+      setIsLoadingFIRMS(false);
+    }
   };
 
   const handleUpdateStatus = (id: string, newStatus: Hotspot['status']) => {
@@ -337,10 +363,12 @@ export default function Home() {
     setIsTimelineModalOpen(true);
   };
 
+  const unreadHighCount = alerts.filter(a => !a.read && (a.severity === 'Critical' || a.severity === 'High')).length;
+  const unreadMediumCount = alerts.filter(a => !a.read && a.severity === 'Medium').length;
   const unreadAlertsCount = alerts.filter(a => !a.read).length;
 
   return (
-    <div className="flex h-screen w-screen bg-[#F8FAFC] overflow-hidden text-slate-900 font-sans">
+    <div className="flex h-screen w-screen bg-[#0B0F17] overflow-hidden text-slate-100 font-sans">
       {/* 1. Left Vertical Command-Center Sidebar */}
       <Sidebar
         currentView={currentTab}
@@ -369,7 +397,8 @@ export default function Home() {
             if (!q.trim()) setSelectedCityLocation(null);
           }}
           onSelectLocation={(loc) => setSelectedCityLocation(loc)}
-          unreadAlertsCount={unreadAlertsCount}
+          unreadAlertsCount={unreadHighCount}
+          unreadMediumCount={unreadMediumCount}
           onOpenAlerts={() => setCurrentTab('alerts')}
         />
 
@@ -395,6 +424,7 @@ export default function Home() {
               radiusKm={radiusKm}
               onSelectRadius={setRadiusKm}
               onCloseCityLocation={() => setSelectedCityLocation(null)}
+              isLoading={isLoadingFIRMS}
             />
           )}
 

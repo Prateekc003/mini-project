@@ -38,10 +38,10 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
   };
 
   return (
-    <div className="flex-1 bg-[#070B14] p-6 overflow-y-auto text-slate-100 font-sans flex flex-col">
+    <div className="flex-1 bg-[#0B0F17] p-6 overflow-y-auto text-slate-100 font-sans flex flex-col">
       <div className="max-w-7xl mx-auto w-full space-y-6 flex-1 flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+        <div className="flex items-center justify-between border-b border-[#1E293B] pb-4">
           <div className="flex items-center space-x-3">
             <div className="p-2.5 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20">
               <AlertTriangle className="w-6 h-6" />
@@ -56,7 +56,7 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
 
           <button
             onClick={() => exportIncidentsCSV(incidents)}
-            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-md bg-[#111726] hover:bg-[#1A2336] border border-slate-800 text-xs font-semibold text-slate-300 transition"
+            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-md bg-[#111827] hover:bg-[#1E293B] border border-[#1E293B] text-xs font-semibold text-slate-300 transition"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
             <span>Export Incident Log (CSV)</span>
@@ -66,7 +66,7 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
         {/* Master-Detail Layout */}
         <div className="grid grid-cols-12 gap-6 flex-1 min-h-[480px]">
           {/* Incidents List (Left 5 cols) */}
-          <div className="col-span-5 bg-[#111726] border border-slate-800/80 rounded-xl p-3.5 flex flex-col space-y-3">
+          <div className="col-span-5 bg-[#111827] border border-[#1E293B] rounded-xl p-3.5 flex flex-col space-y-3">
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">
               Active Incident Tickets ({incidents.length})
             </div>
@@ -81,7 +81,7 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
                     className={`w-full p-3 rounded-lg border text-left transition ${
                       isSelected
                         ? 'bg-amber-500/10 border-amber-500/40 shadow-sm'
-                        : 'bg-[#0A0E1A] border-slate-800/80 hover:border-slate-700'
+                        : 'bg-[#0B0F17] border-[#1E293B] hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
@@ -113,8 +113,8 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
 
           {/* Active Incident Details & Workflow (Right 7 cols) */}
           {activeIncident ? (
-            <div className="col-span-7 bg-[#111726] border border-slate-800/80 rounded-xl p-5 flex flex-col space-y-5">
-              <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+            <div className="col-span-7 bg-[#111827] border border-[#1E293B] rounded-xl p-5 flex flex-col space-y-5">
+              <div className="flex items-start justify-between border-b border-[#1E293B] pb-3">
                 <div>
                   <div className="flex items-center space-x-2">
                     <span className="font-mono font-bold text-xs text-amber-400">{activeIncident.id}</span>
@@ -153,7 +153,7 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
                       className={`px-3 py-1 rounded-md font-semibold transition ${
                         activeIncident.status === st
                           ? 'bg-amber-500 text-black shadow-sm'
-                          : 'bg-[#0A0E1A] text-slate-400 border border-slate-800 hover:text-white'
+                          : 'bg-[#0B0F17] text-slate-400 border border-[#1E293B] hover:text-white'
                       }`}
                     >
                       {st}
@@ -163,7 +163,7 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
               </div>
 
               {/* Timeline Notes Feed */}
-              <div className="flex-1 flex flex-col bg-[#0A0E1A] border border-slate-800/80 rounded-lg p-3.5 overflow-hidden">
+              <div className="flex-1 flex flex-col bg-[#0B0F17] border border-[#1E293B] rounded-lg p-3.5 overflow-hidden">
                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center space-x-2">
                   <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
                   <span>Field Officer & Analyst Inspection Log</span>
@@ -174,7 +174,7 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
                     <p className="text-xs text-slate-500 italic">No inspection notes recorded yet.</p>
                   ) : (
                     activeIncident.notes.map(n => (
-                      <div key={n.id} className="bg-[#111726] border border-slate-800/80 p-2.5 rounded-md text-xs space-y-1">
+                      <div key={n.id} className="bg-[#111827] border border-[#1E293B] p-2.5 rounded-md text-xs space-y-1">
                         <div className="flex items-center justify-between text-slate-400">
                           <span className="font-semibold text-slate-200">
                             {n.author} ({n.role.replace('_', ' ')})
@@ -188,14 +188,14 @@ export const IncidentTracker: React.FC<IncidentTrackerProps> = ({
                 </div>
 
                 {/* Add Note Input */}
-                <div className="flex items-center space-x-2 pt-2 border-t border-slate-800">
+                <div className="flex items-center space-x-2 pt-2 border-t border-[#1E293B]">
                   <input
                     type="text"
                     value={newNoteText}
                     onChange={e => setNewNoteText(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleAddNote()}
                     placeholder="Log field update, temperature reading, or officer note..."
-                    className="flex-1 bg-[#111726] border border-slate-800 focus:border-cyan-500 rounded-md px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
+                    className="flex-1 bg-[#111827] border border-[#1E293B] focus:border-cyan-500 rounded-md px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
                   />
                   <button
                     onClick={handleAddNote}

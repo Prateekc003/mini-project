@@ -25,6 +25,7 @@ interface TopBarProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
   unreadAlertsCount: number;
+  unreadMediumCount?: number;
   onOpenAlerts: () => void;
   onSelectLocation?: (location: GeocodedLocation) => void;
   pageTitle?: string;
@@ -41,6 +42,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   searchQuery,
   onSearchChange,
   unreadAlertsCount,
+  unreadMediumCount = 0,
   onOpenAlerts,
   onSelectLocation,
   pageTitle = 'India Fire Intelligence Command Center',
@@ -69,17 +71,17 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, []);
 
   return (
-    <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shrink-0 text-slate-900 z-20 shadow-2xs">
+    <header className="bg-[#0F172A] border-b border-[#1E293B] px-6 py-3 flex items-center justify-between shrink-0 text-slate-100 z-20 shadow-md">
       {/* Left Title & Description */}
       <div className="flex items-center space-x-3">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="font-extrabold text-base tracking-tight text-slate-900">{pageTitle}</h1>
-            <span className="bg-blue-50 border border-blue-200 text-blue-700 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+            <h1 className="font-extrabold text-base tracking-tight text-white">{pageTitle}</h1>
+            <span className="bg-blue-950/80 border border-blue-500/40 text-blue-400 text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">
               SIH 26162
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
+          <p className="text-xs text-slate-400 font-medium mt-0.5">
             {pageSubtitle}
           </p>
         </div>
@@ -98,10 +100,10 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* Live NASA Status Pill */}
-        <div className="flex items-center space-x-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1.5 rounded-lg font-semibold text-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+        <div className="flex items-center space-x-2 bg-emerald-950/60 border border-emerald-500/40 text-emerald-400 px-3 py-1.5 rounded-xl font-semibold text-xs">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>● NASA FIRMS Live</span>
-          <span className="text-[10px] text-emerald-600 font-mono hidden xl:inline">
+          <span className="text-[10px] text-emerald-400 font-mono hidden xl:inline">
             ({mounted ? lastUpdated || 'Synced' : 'Synced'})
           </span>
         </div>
@@ -109,17 +111,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         {/* Sync FIRMS Trigger */}
         <button
           onClick={onRefreshFIRMS}
-          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition text-xs font-semibold shadow-2xs"
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#111827] hover:bg-[#1E293B] border border-[#1E293B] text-slate-200 transition text-xs font-semibold shadow-sm"
           title="Sync NASA FIRMS Live Telemetry"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-blue-600" />
+          <RefreshCw className="w-3.5 h-3.5 text-blue-400" />
           <span>Sync FIRMS</span>
         </button>
 
         {/* Real-time Clock (SSR-Safe Hydration Guaranteed) */}
-        <div className="hidden lg:flex items-center space-x-1.5 text-slate-500 border-l border-slate-200 pl-3">
+        <div className="hidden lg:flex items-center space-x-1.5 text-slate-400 border-l border-[#1E293B] pl-3">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
-          <span className="font-mono text-slate-700 font-bold">
+          <span className="font-mono text-slate-200 font-bold">
             {mounted ? timeStr : '--:--:-- IST'}
           </span>
         </div>
@@ -127,14 +129,23 @@ export const TopBar: React.FC<TopBarProps> = ({
         {/* Alert Bell Trigger */}
         <button
           onClick={onOpenAlerts}
-          className="relative p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition shadow-2xs"
+          className="relative p-2 rounded-xl bg-[#111827] border border-[#1E293B] hover:bg-[#1E293B] text-slate-300 transition shadow-sm flex items-center space-x-1"
           title="View Active Smart Alerts"
         >
-          <Bell className="w-4 h-4 text-slate-600" />
-          {unreadAlertsCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
-              {unreadAlertsCount}
-            </span>
+          <Bell className="w-4 h-4 text-slate-300" />
+          {(unreadAlertsCount > 0 || unreadMediumCount > 0) && (
+            <div className="flex items-center space-x-1 ml-0.5">
+              {unreadAlertsCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center leading-tight shadow-sm" title={`${unreadAlertsCount} High/Critical alerts`}>
+                  {unreadAlertsCount}
+                </span>
+              )}
+              {unreadMediumCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-black text-[10px] font-bold flex items-center justify-center leading-tight shadow-sm" title={`${unreadMediumCount} Medium risk warnings`}>
+                  {unreadMediumCount}
+                </span>
+              )}
+            </div>
           )}
         </button>
       </div>

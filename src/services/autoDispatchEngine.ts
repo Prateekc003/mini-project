@@ -5,7 +5,7 @@ import { SEED_EMERGENCY_CONTACTS } from '../data/seed-emergency-contacts';
 export const DEFAULT_AUTO_DISPATCH_SETTINGS: AutoDispatchSettings = {
   autoDispatchEnabled: true,
   operatingMode: 'DEMO',
-  minRiskLevel: 'Critical',
+  minRiskLevel: 'Medium',
   minConfidencePct: 80,
   maxRadiusKm: 50.0,
   cooldownMinutes: 60,
@@ -76,6 +76,20 @@ export function generateAutoSmsMessage(
   distanceKm: number
 ): string {
   const timeIST = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const conf = hotspot.aiBreakdown?.confidencePct || (typeof hotspot.firms.confidence === 'number' ? hotspot.firms.confidence : 85);
+  const facilityName = hotspot.nearestFacility?.name || hotspot.locationName;
+  const persistencePattern = hotspot.persistence?.pattern || (hotspot.persistence?.isPersistent ? 'Persistent Flare' : 'Single Event');
+  const mapLink = `https://fireguard-ai.gov.in/map?id=${hotspot.id}`;
+
+  if (hotspot.risk.riskLevel === 'Medium') {
+    return (
+      `FIREGUARD AI WARNING: MEDIUM RISK FIRE ACTIVITY DETECTED near ${facilityName}. ` +
+      `Please verify and monitor the event. Event ID: ${hotspot.id}, Confidence: ${conf}%, ` +
+      `Coords: ${hotspot.latitude.toFixed(4)}N, ${hotspot.longitude.toFixed(4)}E, FRP: ${hotspot.firms.frp} MW, ` +
+      `Nearest Facility: ${facilityName} (${distanceKm} km), Persistence: ${persistencePattern}. ` +
+      `Unit: ${station.name}. Map: ${mapLink}`
+    );
+  }
 
   return (
     `FIREGUARD AI ALERT: ${hotspot.risk.riskLevel.toUpperCase()} FIRE INCIDENT at ${hotspot.locationName}, ${hotspot.district}, ${hotspot.state}. ` +
@@ -99,16 +113,18 @@ export function buildLiveDispatchTimeline(
     return t.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' IST';
   };
 
+  const isMedium = hotspot.risk.riskLevel === 'Medium';
+
   return [
-    { stepIndex: 1, title: '🔥 Fire Incident Detected', timestamp: formatStepTime(-5), status: 'completed', detail: `NASA VIIRS sensor pass #${hotspot.firms.id} acquired.` },
+    { stepIndex: 1, title: isMedium ? '⚠️ Thermal Hotspot Detected' : '🔥 Fire Incident Detected', timestamp: formatStepTime(-5), status: 'completed', detail: `NASA VIIRS sensor pass #${hotspot.firms.id} acquired.` },
     { stepIndex: 2, title: '🤖 AI Risk & Confidence Analysis', timestamp: formatStepTime(-4), status: 'completed', detail: `Explainable AI calculated ${hotspot.risk.overallScore}% risk score (${hotspot.risk.riskLevel}).` },
     { stepIndex: 3, title: '📍 Incident Coordinates Obtained', timestamp: formatStepTime(-3), status: 'completed', detail: `Pixel center: ${hotspot.latitude.toFixed(4)}°N, ${hotspot.longitude.toFixed(4)}°E (${hotspot.district}).` },
-    { stepIndex: 4, title: '🔎 Searching Nearby Fire Stations', timestamp: formatStepTime(-3), status: 'completed', detail: `Querying regional emergency contact database for ${hotspot.district}.` },
+    { stepIndex: 4, title: '🔎 Searching Nearby Response Units', timestamp: formatStepTime(-3), status: 'completed', detail: `Querying regional emergency contact database for ${hotspot.district}.` },
     { stepIndex: 5, title: '📏 Distances Calculated (Haversine)', timestamp: formatStepTime(-2), status: 'completed', detail: `Evaluated great-circle distances for all active fire stations.` },
-    { stepIndex: 6, title: '🚒 Nearest Eligible Station Selected', timestamp: formatStepTime(-2), status: 'completed', detail: `Selected "${station.name}" (${distanceKm} km, ${station.availability}).` },
-    { stepIndex: 7, title: '📱 Emergency SMS Queued', timestamp: formatStepTime(-1), status: 'completed', detail: `Verified SMS recipient ${maskPhoneNumber(station.phone)}.` },
-    { stepIndex: 8, title: '📡 SMS Sent to Cellular Network', timestamp: formatStepTime(0), status: 'completed', detail: `Transmitted via server-side telecom gateway (No recipient data required).` },
-    { stepIndex: 9, title: isDemo ? '⚪ Delivery Confirmation (DEMO SIMULATED)' : '✓ Delivery Confirmation Received', timestamp: formatStepTime(1), status: 'completed', detail: isDemo ? 'DEMO — SMS SIMULATED (No real carrier charge)' : 'Cellular carrier ACK code 200 OK.' },
+    { stepIndex: 6, title: '🚒 Nearest Station Assigned for Monitoring', timestamp: formatStepTime(-2), status: 'completed', detail: `Selected "${station.name}" (${distanceKm} km, ${station.availability}).` },
+    { stepIndex: 7, title: '📱 Warning SMS Payload Queued', timestamp: formatStepTime(-1), status: 'completed', detail: `Verified SMS recipient ${maskPhoneNumber(station.phone)}.` },
+    { stepIndex: 8, title: '📡 SMS Sent via Cellular Signaling', timestamp: formatStepTime(0), status: 'completed', detail: `Transmitted via server-side telecom gateway (${isMedium ? 'Monitoring & verification request' : 'Immediate response request'}).` },
+    { stepIndex: 9, title: isDemo ? '⚪ Transmission Confirmed (DEMO MODE)' : '✓ Delivery Confirmation Received', timestamp: formatStepTime(1), status: 'completed', detail: isDemo ? 'DEMO — SMS SIMULATED (No real carrier charge)' : 'Cellular carrier ACK code 200 OK.' },
   ];
 }
 

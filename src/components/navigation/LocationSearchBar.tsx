@@ -77,14 +77,14 @@ export const LocationSearchBar: React.FC<LocationSearchBarProps> = ({
           onChange={e => setQuery(e.target.value)}
           onFocus={() => query.length >= 2 && setIsOpen(true)}
           placeholder={placeholder}
-          className="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-lg pl-8 pr-8 py-1.5 text-xs text-slate-900 placeholder-slate-400 outline-none transition shadow-2xs font-medium"
+          className="w-full bg-[#111827] border border-[#1E293B] focus:border-blue-500 focus:bg-[#1E293B] rounded-xl pl-8 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-400 outline-none transition shadow-inner font-medium"
         />
         {isLoading ? (
-          <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin absolute right-2.5" />
+          <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin absolute right-2.5" />
         ) : query ? (
           <button
             onClick={handleClear}
-            className="p-1 text-slate-400 hover:text-slate-600 absolute right-2"
+            className="p-1 text-slate-400 hover:text-slate-200 absolute right-2"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -93,29 +93,29 @@ export const LocationSearchBar: React.FC<LocationSearchBarProps> = ({
 
       {/* Autocomplete Results Dropdown */}
       {isOpen && results.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden text-xs max-h-72 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-100 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+        <div className="absolute top-full left-0 right-0 mt-1 bg-[#0F172A] border border-[#1E293B] rounded-xl shadow-2xl z-50 overflow-hidden text-xs max-h-72 overflow-y-auto animate-in fade-in duration-150">
+          <div className="bg-[#111827] px-3 py-1.5 border-b border-[#1E293B] flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
             <span>India Location Results ({results.length})</span>
-            <span className="text-blue-600 font-normal">Geocoded via Nominatim</span>
+            <span className="text-blue-400 font-normal">Geocoded via Nominatim</span>
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#1E293B]">
             {results.map(loc => (
               <div
                 key={loc.id}
                 onClick={() => handleSelect(loc)}
-                className="p-2.5 hover:bg-blue-50/70 cursor-pointer transition flex items-center justify-between group"
+                className="p-2.5 hover:bg-blue-600/20 cursor-pointer transition flex items-center justify-between group"
               >
                 <div className="flex items-start space-x-2.5">
-                  <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
+                  <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
                   <div>
                     <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-900 text-xs">{loc.name}</span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-semibold uppercase">
+                      <span className="font-bold text-slate-100 text-xs">{loc.name}</span>
+                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#1E293B] text-slate-300 font-semibold uppercase border border-slate-700">
                         {loc.type}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate max-w-sm">
+                    <p className="text-[11px] text-slate-400 truncate max-w-sm">
                       {loc.state}, India {loc.district ? `(${loc.district})` : ''}
                     </p>
                   </div>

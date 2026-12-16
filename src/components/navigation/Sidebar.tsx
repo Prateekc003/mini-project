@@ -66,15 +66,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`bg-[#0F172A] text-slate-300 flex flex-col justify-between transition-all duration-300 z-30 shrink-0 border-r border-slate-800 ${
+      className={`bg-[#0D1322] text-slate-300 flex flex-col justify-between transition-all duration-300 z-30 shrink-0 border-r border-[#1E293B] ${
         isCollapsed ? 'w-16' : 'w-64'
       }`}
     >
       {/* Top Branding Section */}
       <div>
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div className="p-4 border-b border-[#1E293B] flex items-center justify-between">
           <div className="flex items-center space-x-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-md">
+            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-blue-900/40">
               <Flame className="w-5 h-5 fill-white" />
             </div>
             {!isCollapsed && (
@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {onToggleCollapse && (
             <button
               onClick={onToggleCollapse}
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="p-1 rounded text-slate-400 hover:text-white hover:bg-[#1E293B] transition"
               title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
               {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -113,10 +113,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={item.id}
                 onClick={() => onSelectView(item.id)}
                 title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold transition ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30'
+                    : 'text-slate-400 hover:text-white hover:bg-[#1E293B]/70'
                 }`}
               >
                 <div className="flex items-center space-x-3 truncate">
@@ -140,17 +140,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Data Sources & Persona Section */}
-      <div className="p-3 border-t border-slate-800 space-y-3">
+      <div className="p-3 border-t border-[#1E293B] space-y-3">
         {!isCollapsed && (
-          <div className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 space-y-1.5 text-[11px]">
+          <div className="bg-[#111827] p-2.5 rounded-xl border border-[#1E293B] space-y-1.5 text-[11px]">
             <div className="text-[10px] text-slate-400 font-bold uppercase flex items-center space-x-1.5">
               <Database className="w-3 h-3 text-blue-400" />
               <span>Data Pipeline Engine</span>
             </div>
             <div className="flex flex-wrap gap-1 text-[9px] font-mono text-slate-300">
-              <span className="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">NASA FIRMS</span>
-              <span className="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">VIIRS NOAA-21</span>
-              <span className="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">OSM GIS</span>
+              <span className="bg-[#1E293B] px-1.5 py-0.5 rounded border border-slate-700">NASA FIRMS</span>
+              <span className="bg-[#1E293B] px-1.5 py-0.5 rounded border border-slate-700">VIIRS NOAA-21</span>
+              <span className="bg-[#1E293B] px-1.5 py-0.5 rounded border border-slate-700">OSM GIS</span>
             </div>
           </div>
         )}
@@ -158,7 +158,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* User Persona Card */}
         <button
           onClick={onOpenAuth}
-          className="w-full flex items-center space-x-2.5 p-2 rounded-lg bg-slate-900 hover:bg-slate-800 transition border border-slate-800 text-left"
+          className="w-full flex items-center space-x-2.5 p-2 rounded-xl bg-[#111827] hover:bg-[#1E293B] transition border border-[#1E293B] text-left"
           title="Switch User Role"
         >
           <img

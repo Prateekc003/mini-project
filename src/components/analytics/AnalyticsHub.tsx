@@ -72,10 +72,10 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
   ];
 
   return (
-    <div className="flex-1 bg-[#070B14] p-6 overflow-y-auto text-slate-100 font-sans space-y-6">
+    <div className="flex-1 bg-[#0B0F17] p-6 overflow-y-auto text-slate-100 font-sans space-y-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+        <div className="flex items-center justify-between border-b border-[#1E293B] pb-4">
           <div className="flex items-center space-x-3">
             <div className="p-2.5 bg-cyan-500/10 text-cyan-400 rounded-lg border border-cyan-500/20">
               <BarChart3 className="w-6 h-6" />
@@ -91,37 +91,37 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
 
         {/* Top KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="bg-[#111726] border border-slate-800/80 p-3.5 rounded-lg">
+          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
             <div className="text-slate-400 text-xs font-medium">Total Hotspots</div>
             <div className="text-xl font-bold font-mono text-white mt-1">{totalHotspots}</div>
             <div className="text-[10px] text-slate-400 mt-0.5">FIRMS Satellite Telemetry</div>
           </div>
 
-          <div className="bg-[#111726] border border-slate-800/80 p-3.5 rounded-lg">
+          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
             <div className="text-slate-400 text-xs font-medium">Critical Incidents</div>
             <div className="text-xl font-bold font-mono text-red-400 mt-1">{criticalIncidents}</div>
             <div className="text-[10px] text-red-400 font-semibold mt-0.5">Risk Score &ge; 80</div>
           </div>
 
-          <div className="bg-[#111726] border border-slate-800/80 p-3.5 rounded-lg">
+          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
             <div className="text-slate-400 text-xs font-medium">Industrial Fires</div>
             <div className="text-xl font-bold font-mono text-orange-400 mt-1">{industrialFires}</div>
             <div className="text-[10px] text-orange-400 font-semibold mt-0.5">Active Emergencies</div>
           </div>
 
-          <div className="bg-[#111726] border border-slate-800/80 p-3.5 rounded-lg">
+          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
             <div className="text-slate-400 text-xs font-medium">Persistent Heat</div>
             <div className="text-xl font-bold font-mono text-amber-400 mt-1">{persistentSources}</div>
             <div className="text-[10px] text-slate-400 mt-0.5">Flares & Furnaces</div>
           </div>
 
-          <div className="bg-[#111726] border border-slate-800/80 p-3.5 rounded-lg">
+          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
             <div className="text-slate-400 text-xs font-medium">False Positive Rate</div>
             <div className="text-xl font-bold font-mono text-emerald-400 mt-1">{fpRate}%</div>
             <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">Suppressed via OSM</div>
           </div>
 
-          <div className="bg-[#111726] border border-slate-800/80 p-3.5 rounded-lg">
+          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
             <div className="text-slate-400 text-xs font-medium">Avg Response Time</div>
             <div className="text-xl font-bold font-mono text-cyan-400 mt-1">14.2 min</div>
             <div className="text-[10px] text-slate-400 mt-0.5">Automated Dispatch</div>
@@ -131,7 +131,7 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
         {/* Charts Grid Row 1 */}
         <div className="grid md:grid-cols-2 gap-6">
           {/* State-wise Hotspot Bar Chart */}
-          <div className="bg-[#111726] border border-slate-800/80 p-5 rounded-xl space-y-3">
+          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
             <h3 className="text-xs font-bold text-white flex items-center space-x-2">
               <TrendingUp className="w-4 h-4 text-cyan-400" />
               <span>Thermal Hotspots by Indian State</span>
@@ -151,7 +151,7 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
           </div>
 
           {/* AI Classification Donut Chart */}
-          <div className="bg-[#111726] border border-slate-800/80 p-5 rounded-xl space-y-3">
+          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
             <h3 className="text-xs font-bold text-white flex items-center space-x-2">
               <Cpu className="w-4 h-4 text-purple-400" />
               <span>AI Classification Distribution</span>
@@ -185,7 +185,7 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
         {/* Charts Grid Row 2 */}
         <div className="grid md:grid-cols-2 gap-6">
           {/* Weekly Detection Trend */}
-          <div className="bg-[#111726] border border-slate-800/80 p-5 rounded-xl space-y-3">
+          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
             <h3 className="text-xs font-bold text-white flex items-center space-x-2">
               <Activity className="w-4 h-4 text-cyan-400" />
               <span>Weekly Detections & Flare Baseline Trend</span>
@@ -208,7 +208,7 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
           </div>
 
           {/* Risk Severity Distribution */}
-          <div className="bg-[#111726] border border-slate-800/80 p-5 rounded-xl space-y-3">
+          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
             <h3 className="text-xs font-bold text-white flex items-center space-x-2">
               <ShieldAlert className="w-4 h-4 text-red-400" />
               <span>Risk Severity Distribution</span>

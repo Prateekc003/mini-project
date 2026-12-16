@@ -23,6 +23,7 @@ interface InteractiveMapProps {
   zoomLevel?: number;
   selectedCityLocation?: GeocodedLocation | null;
   radiusKm?: number;
+  isLoading?: boolean;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = (props) => {

@@ -13,6 +13,7 @@ interface LeafletMapInnerProps {
   onSelectHotspot: (hotspot: Hotspot) => void;
   mapCenter?: [number, number];
   zoomLevel?: number;
+  isLoading?: boolean;
 }
 
 // Marker colors strictly defined per PPT section 6:
