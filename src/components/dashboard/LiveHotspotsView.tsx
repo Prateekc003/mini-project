@@ -26,11 +26,14 @@ interface LiveHotspotsViewProps {
 }
 
 function getRiskBadge(riskLevel: RiskLevel) {
-  if (riskLevel === 'Critical' || riskLevel === 'High') {
+  if (riskLevel === 'Critical') {
     return 'bg-red-500/15 text-red-400 border-red-500/30';
   }
+  if (riskLevel === 'High') {
+    return 'bg-orange-500/15 text-orange-400 border-orange-500/30';
+  }
   if (riskLevel === 'Medium') {
-    return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+    return 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30';
   }
   return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
 }
@@ -56,6 +59,7 @@ export const LiveHotspotsView: React.FC<LiveHotspotsViewProps> = ({
   const [riskFilter, setRiskFilter] = useState<string>('All');
   const [stateFilter, setStateFilter] = useState<string>('All');
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [focusTrigger, setFocusTrigger] = useState<number>(0);
 
   const states = useMemo(
     () => Array.from(new Set(hotspots.map(h => h.state))).sort(),
@@ -80,13 +84,14 @@ export const LiveHotspotsView: React.FC<LiveHotspotsViewProps> = ({
     });
   }, [hotspots, riskFilter, stateFilter, searchQuery]);
 
+  const activeFocusedId = selectedHotspot?.id || focusedId || undefined;
+
   const activeHotspot =
     selectedHotspot ||
     hotspots.find(h => h.id === focusedId) ||
-    filteredHotspots[0] ||
     null;
 
-  const mapCenter: [number, number] = activeHotspot && focusedId
+  const mapCenter: [number, number] = activeHotspot
     ? [
         activeHotspot.latitude || activeHotspot.firms.latitude,
         activeHotspot.longitude || activeHotspot.firms.longitude,
@@ -95,7 +100,7 @@ export const LiveHotspotsView: React.FC<LiveHotspotsViewProps> = ({
     ? [selectedCityLocation.latitude, selectedCityLocation.longitude]
     : [20.5937, 78.9629];
 
-  const zoomLevel = activeHotspot && focusedId ? 10 : selectedCityLocation ? 10 : 4.8;
+  const zoomLevel = activeHotspot ? 10 : selectedCityLocation ? 10 : 5;
 
   const citySearchResult = selectedCityLocation
     ? findHotspotsNearLocation(selectedCityLocation, hotspots, radiusKm)
@@ -147,13 +152,18 @@ export const LiveHotspotsView: React.FC<LiveHotspotsViewProps> = ({
           <div className="h-[420px] lg:h-[540px] w-full relative">
             <InteractiveMap
               hotspots={filteredHotspots}
-              selectedHotspotId={activeHotspot?.id}
-              onSelectHotspot={h => setFocusedId(h.id)}
+              selectedHotspotId={activeFocusedId}
+              onSelectHotspot={h => {
+                setFocusedId(h.id);
+                setFocusTrigger(c => c + 1);
+              }}
               mapCenter={mapCenter}
               zoomLevel={zoomLevel}
               selectedCityLocation={selectedCityLocation}
               radiusKm={radiusKm}
               isLoading={isLoading}
+              onResetView={() => setFocusedId(null)}
+              focusTrigger={focusTrigger}
             />
           </div>
         </div>
@@ -178,7 +188,10 @@ export const LiveHotspotsView: React.FC<LiveHotspotsViewProps> = ({
                 return (
                   <div
                     key={h.id}
-                    onClick={() => setFocusedId(h.id)}
+                    onClick={() => {
+                      setFocusedId(h.id);
+                      setFocusTrigger(c => c + 1);
+                    }}
                     className={`p-3.5 rounded-lg border cursor-pointer transition text-xs space-y-1.5 ${
                       isFocused
                         ? 'bg-[#101114] border-[#A52832]'

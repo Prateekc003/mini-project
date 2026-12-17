@@ -14,12 +14,14 @@ import {
   ChevronUp,
   UserCog,
   X,
+  Bell,
 } from 'lucide-react';
 
 export type DashboardView =
   | 'map'
   | 'live_hotspots'
   | 'incidents'
+  | 'alerts'
   | 'facilities'
   | 'analytics'
   | 'reports'
@@ -32,6 +34,7 @@ interface SidebarProps {
   onOpenAuth: () => void;
   onLogout: () => void;
   incidentCount: number;
+  alertCount?: number;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   mobileOpen?: boolean;
@@ -45,6 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAuth,
   onLogout,
   incidentCount,
+  alertCount = 0,
   isCollapsed = false,
   onToggleCollapse,
   mobileOpen = false,
@@ -72,6 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'map', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'live_hotspots', label: 'Live Hotspots', icon: Radio },
     { id: 'incidents', label: 'Incidents', icon: Flame, badge: incidentCount },
+    { id: 'alerts', label: 'Alerts', icon: Bell, badge: alertCount },
     { id: 'facilities', label: 'Industrial Facilities', icon: Building2 },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'reports', label: 'Reports', icon: FileText },

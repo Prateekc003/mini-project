@@ -14,6 +14,7 @@ import { TopBar } from '../components/navigation/TopBar';
 import { IntelligenceDashboard } from '../components/dashboard/IntelligenceDashboard';
 import { LiveHotspotsView } from '../components/dashboard/LiveHotspotsView';
 import { IncidentTracker } from '../components/incidents/IncidentTracker';
+import { AlertsCenter } from '../components/alerts/AlertsCenter';
 import { AnalyticsHub } from '../components/analytics/AnalyticsHub';
 import { ReportsGenerator } from '../components/reports/ReportsGenerator';
 import { AdminSettings } from '../components/admin/AdminSettings';
@@ -397,6 +398,7 @@ export default function Home() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onLogout={() => setIsAuthenticated(false)}
         incidentCount={incidents.length}
+        alertCount={unreadAlertsCount}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         mobileOpen={isMobileSidebarOpen}
@@ -473,8 +475,23 @@ export default function Home() {
               onUpdateIncidentStatus={handleUpdateIncidentStatus}
               onAddIncidentNote={handleAddIncidentNote}
               currentUser={currentUser}
+              onSelectHotspot={id => {
+                const target = hotspots.find(h => h.id === id);
+                if (target) {
+                  setSelectedHotspot(target);
+                  setCurrentTab('map');
+                }
+              }}
+              onOpenDispatch={handleOpenDispatchModal}
+            />
+          )}
+
+          {currentTab === 'alerts' && (
+            <AlertsCenter
               alerts={alerts}
-              onMarkReadAlert={id => setAlerts(prev => prev.map(a => (a.id === id ? { ...a, read: true } : a)))}
+              hotspots={hotspots}
+              onMarkRead={id => setAlerts(prev => prev.map(a => (a.id === id ? { ...a, read: true } : a)))}
+              onMarkAllRead={() => setAlerts(prev => prev.map(a => ({ ...a, read: true })))}
               onClearAlerts={() => setAlerts(prev => prev.filter(a => !a.read))}
               onSelectHotspot={id => {
                 const target = hotspots.find(h => h.id === id);
