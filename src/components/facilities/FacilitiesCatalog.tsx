@@ -46,38 +46,38 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ hotspots, 
   });
 
   return (
-    <div className="flex-1 bg-[#0B0F17] overflow-y-auto p-6 space-y-6 font-sans text-slate-100">
+    <div className="flex-1 bg-[#101114] overflow-y-auto p-5 sm:p-6 space-y-5 font-sans text-[#F5F5F5]">
       {/* Header Banner */}
-      <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[#191B20] border border-[#292C32] p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <Building2 className="w-5 h-5 text-blue-400" />
-            <h2 className="text-lg font-extrabold text-white tracking-tight">
+          <div className="flex items-center space-x-2.5">
+            <Building2 className="w-5 h-5 text-[#A52832]" />
+            <h2 className="text-lg font-semibold text-[#F5F5F5]">
               Industrial Facilities Catalog
             </h2>
           </div>
-          <p className="text-xs text-slate-400 font-medium mt-1">
+          <p className="text-xs text-[#9CA3AF] mt-1">
             OpenStreetMap infrastructure co-located within VIIRS satellite thermal detection zones
           </p>
         </div>
 
         {/* Search & Filter Inputs */}
-        <div className="flex items-center space-x-3 text-xs">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
           <div className="relative w-64">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={facilitySearch}
               onChange={e => setFacilitySearch(e.target.value)}
               placeholder="Search facility name, district..."
-              className="w-full bg-[#0B0F17] border border-[#1E293B] focus:border-blue-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-100 placeholder-slate-400 outline-none transition"
+              className="w-full bg-[#101114] border border-[#292C32] focus:border-[#A52832] rounded-lg pl-8 pr-3 py-2 text-xs text-[#F5F5F5] placeholder-[#9CA3AF] outline-none transition"
             />
           </div>
 
           <select
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
-            className="bg-[#0B0F17] border border-[#1E293B] rounded-lg px-3 py-1.5 text-xs text-slate-200 font-semibold outline-none"
+            className="bg-[#101114] border border-[#292C32] focus:border-[#A52832] rounded-lg px-3 py-2 text-xs text-[#F5F5F5] font-medium outline-none"
           >
             <option value="All">All Categories</option>
             {categories.map(cat => (
@@ -90,7 +90,7 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ hotspots, 
       </div>
 
       {/* Facilities Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((item, idx) => {
           const lat = item.hotspot.latitude || item.hotspot.firms.latitude;
           const lng = item.hotspot.longitude || item.hotspot.firms.longitude;
@@ -98,59 +98,59 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ hotspots, 
           return (
             <div
               key={`${item.facility.id}-${idx}`}
-              className="bg-[#111827] border border-[#1E293B] rounded-xl p-4 shadow-2xs space-y-3 hover:border-blue-500/80 transition"
+              className="bg-[#191B20] border border-[#292C32] rounded-xl p-5 space-y-3.5 hover:border-[#3D424B] transition"
             >
-              <div className="flex items-center justify-between border-b border-[#1E293B] pb-2">
-                <span className="text-[10px] font-bold text-blue-300 uppercase bg-blue-950/60 border border-blue-800/60 px-2 py-0.5 rounded">
+              <div className="flex items-center justify-between border-b border-[#292C32] pb-2.5">
+                <span className="text-[11px] font-medium text-[#F5F5F5] uppercase bg-[#101114] border border-[#292C32] px-2 py-0.5 rounded">
                   {item.facility.category}
                 </span>
-                <span className="font-mono text-[10px] font-bold text-slate-400">
+                <span className="font-mono text-[11px] text-[#9CA3AF]">
                   {item.facility.distanceKm} km to Hotspot
                 </span>
               </div>
 
               <div>
-                <h3 className="font-bold text-sm text-white leading-snug">{item.facility.name}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <h3 className="font-semibold text-sm text-[#F5F5F5] leading-snug">{item.facility.name}</h3>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
                   {item.district}, {item.state}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0B0F17] p-2.5 rounded-lg border border-[#1E293B]">
+              <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#101114] p-3 rounded-lg border border-[#292C32]">
                 <div>
-                  <span className="text-[10px] text-slate-400 font-medium block">Coordinates:</span>
-                  <span className="font-mono font-bold text-slate-200">
+                  <span className="text-[10px] text-[#9CA3AF] block">Coordinates</span>
+                  <span className="font-mono font-medium text-[#F5F5F5]">
                     {lat.toFixed(4)}, {lng.toFixed(4)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 font-medium block">Nearest Hotspot:</span>
-                  <span className="font-mono font-bold text-blue-400">{item.hotspot.id}</span>
+                  <span className="text-[10px] text-[#9CA3AF] block">Nearest Hotspot</span>
+                  <span className="font-mono font-medium text-[#F5F5F5]">{item.hotspot.id}</span>
                 </div>
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <div className="flex items-center space-x-1">
+                <div className="flex items-center space-x-1.5">
                   <span
                     className={`w-2.5 h-2.5 rounded-full inline-block ${
-                      item.hotspot.risk.riskLevel === 'Critical'
-                        ? 'bg-red-500'
-                        : item.hotspot.risk.riskLevel === 'High'
-                        ? 'bg-amber-400'
-                        : 'bg-emerald-400'
+                      item.hotspot.risk.riskLevel === 'Critical' || item.hotspot.risk.riskLevel === 'High'
+                        ? 'bg-[#EF4444]'
+                        : item.hotspot.risk.riskLevel === 'Medium'
+                        ? 'bg-[#F59E0B]'
+                        : 'bg-[#22C55E]'
                     }`}
                   />
-                  <span className="text-xs font-bold text-slate-300">
-                    {item.hotspot.risk.riskLevel} Risk ({item.hotspot.risk.overallScore}/100)
+                  <span className="text-xs font-medium text-[#9CA3AF]">
+                    {item.hotspot.risk.riskLevel} ({item.hotspot.risk.overallScore}/100)
                   </span>
                 </div>
 
                 <button
                   onClick={() => onSelectHotspot(item.hotspot)}
-                  className="flex items-center space-x-1 px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-md transition shadow-2xs"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#A52832] hover:bg-[#8E2029] text-[#F5F5F5] text-xs font-medium rounded-lg transition"
                 >
                   <Activity className="w-3.5 h-3.5" />
-                  <span>Inspect on Map</span>
+                  <span>Inspect</span>
                 </button>
               </div>
             </div>

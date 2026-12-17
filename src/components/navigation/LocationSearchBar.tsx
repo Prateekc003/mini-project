@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GeocodedLocation } from '../../types';
 import { geocodeIndiaLocation } from '../../services/geocodingService';
-import { Search, MapPin, Building, X, Loader2, Navigation } from 'lucide-react';
+import { Search, MapPin, X, Loader2 } from 'lucide-react';
 
 interface LocationSearchBarProps {
   onSelectLocation: (location: GeocodedLocation) => void;
@@ -11,7 +11,7 @@ interface LocationSearchBarProps {
 
 export const LocationSearchBar: React.FC<LocationSearchBarProps> = ({
   onSelectLocation,
-  placeholder = 'Search ANY Indian city, district, town (e.g. Davangere, Mysuru, Surat)...',
+  placeholder = 'Search city, district, or town...',
   className = '',
 }) => {
   const [query, setQuery] = useState<string>('');
@@ -20,7 +20,6 @@ export const LocationSearchBar: React.FC<LocationSearchBarProps> = ({
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Debounced Geocoding Search
   useEffect(() => {
     if (!query || query.trim().length < 2) {
       setResults([]);
@@ -44,7 +43,6 @@ export const LocationSearchBar: React.FC<LocationSearchBarProps> = ({
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -70,58 +68,58 @@ export const LocationSearchBar: React.FC<LocationSearchBarProps> = ({
   return (
     <div ref={dropdownRef} className={`relative ${className}`}>
       <div className="relative flex items-center">
-        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
+        <Search className="w-3.5 h-3.5 text-[#9CA3AF] absolute left-3 pointer-events-none" />
         <input
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
           onFocus={() => query.length >= 2 && setIsOpen(true)}
           placeholder={placeholder}
-          className="w-full bg-[#111827] border border-[#1E293B] focus:border-blue-500 focus:bg-[#1E293B] rounded-xl pl-8 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-400 outline-none transition shadow-inner font-medium"
+          className="w-full bg-[#191B20] border border-[#292C32] focus:border-[#A52832] rounded-lg pl-8 pr-8 py-2 text-xs text-[#F5F5F5] placeholder-[#9CA3AF] outline-none transition"
         />
         {isLoading ? (
-          <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin absolute right-2.5" />
+          <Loader2 className="w-3.5 h-3.5 text-[#A52832] animate-spin absolute right-2.5" />
         ) : query ? (
           <button
             onClick={handleClear}
-            className="p-1 text-slate-400 hover:text-slate-200 absolute right-2"
+            className="p-1 text-[#9CA3AF] hover:text-[#F5F5F5] absolute right-2"
+            aria-label="Clear search"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         ) : null}
       </div>
 
-      {/* Autocomplete Results Dropdown */}
       {isOpen && results.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-[#0F172A] border border-[#1E293B] rounded-xl shadow-2xl z-50 overflow-hidden text-xs max-h-72 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-[#111827] px-3 py-1.5 border-b border-[#1E293B] flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            <span>India Location Results ({results.length})</span>
-            <span className="text-blue-400 font-normal">Geocoded via Nominatim</span>
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#191B20] border border-[#292C32] rounded-xl z-50 overflow-hidden text-xs max-h-72 overflow-y-auto shadow-lg">
+          <div className="bg-[#111216] px-3 py-2 border-b border-[#292C32] flex items-center justify-between text-[11px] font-medium text-[#9CA3AF]">
+            <span>Location Results ({results.length})</span>
+            <span>OpenStreetMap Nominatim</span>
           </div>
 
-          <div className="divide-y divide-[#1E293B]">
+          <div className="divide-y divide-[#292C32]">
             {results.map(loc => (
               <div
                 key={loc.id}
                 onClick={() => handleSelect(loc)}
-                className="p-2.5 hover:bg-blue-600/20 cursor-pointer transition flex items-center justify-between group"
+                className="p-2.5 hover:bg-[#22252C] cursor-pointer transition flex items-center justify-between"
               >
-                <div className="flex items-start space-x-2.5">
-                  <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-100 text-xs">{loc.name}</span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#1E293B] text-slate-300 font-semibold uppercase border border-slate-700">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <MapPin className="w-4 h-4 text-[#A52832] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-[#F5F5F5] text-xs truncate">{loc.name}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#101114] text-[#9CA3AF] uppercase border border-[#292C32]">
                         {loc.type}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 truncate max-w-sm">
+                    <p className="text-[11px] text-[#9CA3AF] truncate max-w-sm">
                       {loc.state}, India {loc.district ? `(${loc.district})` : ''}
                     </p>
                   </div>
                 </div>
 
-                <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                <span className="font-mono text-[10px] text-[#9CA3AF] shrink-0 ml-2">
                   {loc.latitude.toFixed(4)}°, {loc.longitude.toFixed(4)}°
                 </span>
               </div>

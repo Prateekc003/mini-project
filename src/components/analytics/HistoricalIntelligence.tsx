@@ -52,17 +52,17 @@ export const HistoricalIntelligence: React.FC<HistoricalIntelligenceProps> = ({ 
   ];
 
   return (
-    <div className="flex-1 bg-[#0B0F17] overflow-y-auto p-6 space-y-6 font-sans text-slate-100">
+    <div className="flex-1 bg-[#101114] overflow-y-auto p-5 sm:p-6 space-y-5 font-sans text-[#F5F5F5]">
       {/* Title & Filter Bar */}
-      <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[#191B20] border border-[#292C32] p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <History className="w-5 h-5 text-blue-400" />
-            <h2 className="text-lg font-extrabold text-white tracking-tight">
-              Historical Fire Intelligence & Recurrence Analysis
+            <History className="w-5 h-5 text-[#A52832]" />
+            <h2 className="text-lg font-semibold text-[#F5F5F5]">
+              Historical Fire Intelligence &amp; Recurrence Analysis
             </h2>
           </div>
-          <p className="text-xs text-slate-400 font-medium mt-1">
+          <p className="text-xs text-[#9CA3AF] mt-1">
             NASA FIRMS multi-month satellite archive baseline vs persistent thermal recurrence
           </p>
         </div>
@@ -72,7 +72,7 @@ export const HistoricalIntelligence: React.FC<HistoricalIntelligenceProps> = ({ 
           <select
             value={selectedState}
             onChange={e => setSelectedState(e.target.value)}
-            className="bg-[#0B0F17] border border-[#1E293B] rounded-lg px-3 py-1.5 text-xs text-slate-200 font-semibold outline-none"
+            className="bg-[#101114] border border-[#292C32] rounded-lg px-3 py-1.5 text-xs text-[#F5F5F5] outline-none focus:border-[#A52832]"
           >
             <option value="All">All States</option>
             {states.map(s => (
@@ -85,7 +85,7 @@ export const HistoricalIntelligence: React.FC<HistoricalIntelligenceProps> = ({ 
           <select
             value={selectedSatellite}
             onChange={e => setSelectedSatellite(e.target.value)}
-            className="bg-[#0B0F17] border border-[#1E293B] rounded-lg px-3 py-1.5 text-xs text-slate-200 font-semibold outline-none"
+            className="bg-[#101114] border border-[#292C32] rounded-lg px-3 py-1.5 text-xs text-[#F5F5F5] outline-none focus:border-[#A52832]"
           >
             <option value="All">All Satellites</option>
             {satellites.map(sat => (
@@ -99,51 +99,51 @@ export const HistoricalIntelligence: React.FC<HistoricalIntelligenceProps> = ({ 
 
       {/* KPI Overview Grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-[#111827] border border-[#1E293B] p-4 rounded-xl shadow-2xs">
-          <span className="text-xs text-slate-400 font-medium">Historical Total Detections</span>
-          <div className="text-2xl font-extrabold text-white mt-1 font-mono">850</div>
-          <span className="text-[11px] text-slate-400 mt-0.5 block">2026 Archive Stream</span>
+        <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+          <span className="text-xs text-[#9CA3AF]">Historical Total Detections</span>
+          <div className="text-2xl font-bold text-[#F5F5F5] mt-1 font-mono">850</div>
+          <span className="text-[11px] text-[#9CA3AF] mt-0.5 block">2026 Archive Stream</span>
         </div>
 
-        <div className="bg-[#111827] border border-[#1E293B] p-4 rounded-xl shadow-2xs">
-          <span className="text-xs text-slate-400 font-medium">Persistent Flares</span>
-          <div className="text-2xl font-extrabold text-blue-400 mt-1 font-mono">142</div>
-          <span className="text-[11px] text-blue-400 font-semibold mt-0.5 block">Routine Refinery/Kiln Flares</span>
+        <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+          <span className="text-xs text-[#9CA3AF]">Persistent Flares</span>
+          <div className="text-2xl font-bold text-[#F5F5F5] mt-1 font-mono">142</div>
+          <span className="text-[11px] text-[#9CA3AF] mt-0.5 block">Routine Refinery/Kiln Flares</span>
         </div>
 
-        <div className="bg-[#111827] border border-[#1E293B] p-4 rounded-xl shadow-2xs">
-          <span className="text-xs text-slate-400 font-medium">Unscheduled Anomalies</span>
-          <div className="text-2xl font-extrabold text-amber-400 mt-1 font-mono">68</div>
-          <span className="text-[11px] text-amber-400 font-semibold mt-0.5 block">Requires Industrial Verification</span>
+        <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+          <span className="text-xs text-[#9CA3AF]">Unscheduled Anomalies</span>
+          <div className="text-2xl font-bold text-[#F59E0B] mt-1 font-mono">68</div>
+          <span className="text-[11px] text-[#9CA3AF] mt-0.5 block">Requires Industrial Verification</span>
         </div>
 
-        <div className="bg-[#111827] border border-[#1E293B] p-4 rounded-xl shadow-2xs">
-          <span className="text-xs text-slate-400 font-medium">Critical Emergency Fires</span>
-          <div className="text-2xl font-extrabold text-red-400 mt-1 font-mono">24</div>
-          <span className="text-[11px] text-red-400 font-semibold mt-0.5 block">NDMA Emergency Incidents</span>
+        <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+          <span className="text-xs text-[#9CA3AF]">Critical Emergency Fires</span>
+          <div className="text-2xl font-bold text-[#EF4444] mt-1 font-mono">24</div>
+          <span className="text-[11px] text-[#9CA3AF] mt-0.5 block">NDMA Emergency Incidents</span>
         </div>
       </div>
 
       {/* Chart */}
-      <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl shadow-2xs space-y-4">
-        <div className="flex items-center justify-between border-b border-[#1E293B] pb-3">
-          <h3 className="font-bold text-sm text-white flex items-center space-x-2">
-            <TrendingUp className="w-4 h-4 text-blue-400" />
-            <span>NASA FIRMS Hotspot Timeline & Trend (2026)</span>
+      <div className="bg-[#191B20] border border-[#292C32] p-5 rounded-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-[#292C32] pb-3">
+          <h3 className="font-semibold text-sm text-[#F5F5F5] flex items-center space-x-2">
+            <TrendingUp className="w-4 h-4 text-[#A52832]" />
+            <span>NASA FIRMS Hotspot Timeline &amp; Trend (2026)</span>
           </h3>
         </div>
 
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={historicalChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-              <XAxis dataKey="month" stroke="#64748B" fontSize={11} />
-              <YAxis stroke="#64748B" fontSize={11} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#292C32" />
+              <XAxis dataKey="month" stroke="#9CA3AF" fontSize={11} />
+              <YAxis stroke="#9CA3AF" fontSize={11} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#0F172A', borderColor: '#1E293B', borderRadius: '8px', fontSize: '11px' }}
+                contentStyle={{ backgroundColor: '#191B20', borderColor: '#292C32', borderRadius: '8px', fontSize: '11px', color: '#F5F5F5' }}
               />
-              <Bar dataKey="totalDetections" name="Total Satellite Hotspots" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="industrialFires" name="Industrial Fire Events" fill="#EF4444" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="totalDetections" name="Total Satellite Hotspots" fill="#A52832" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="industrialFires" name="Industrial Fire Events" fill="#F59E0B" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

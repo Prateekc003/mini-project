@@ -12,14 +12,12 @@ import { executeAutoDispatchForHotspot, DEFAULT_AUTO_DISPATCH_SETTINGS } from '.
 import { Sidebar, DashboardView } from '../components/navigation/Sidebar';
 import { TopBar } from '../components/navigation/TopBar';
 import { IntelligenceDashboard } from '../components/dashboard/IntelligenceDashboard';
-import { AlertsCenter } from '../components/alerts/AlertsCenter';
+import { LiveHotspotsView } from '../components/dashboard/LiveHotspotsView';
 import { IncidentTracker } from '../components/incidents/IncidentTracker';
 import { AnalyticsHub } from '../components/analytics/AnalyticsHub';
 import { ReportsGenerator } from '../components/reports/ReportsGenerator';
-import { AboutAIModel } from '../components/docs/AboutAIModel';
 import { AdminSettings } from '../components/admin/AdminSettings';
 import { FacilitiesCatalog } from '../components/facilities/FacilitiesCatalog';
-import { HistoricalIntelligence } from '../components/analytics/HistoricalIntelligence';
 import { AuthModal } from '../components/auth/AuthModal';
 import { EmergencyDispatchModal } from '../components/alerts/EmergencyDispatchModal';
 import { AutoDispatchTimelineModal } from '../components/alerts/AutoDispatchTimelineModal';
@@ -27,11 +25,13 @@ import { AutoDispatchTimelineModal } from '../components/alerts/AutoDispatchTime
 export default function Home() {
   const [currentTab, setCurrentTab] = useState<DashboardView>('map');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
 
   // Application Data States
   const [hotspots, setHotspots] = useState<Hotspot[]>(ALL_INITIAL_HOTSPOTS);
   const [selectedHotspot, setSelectedHotspot] = useState<Hotspot | null>(null);
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEMO_USERS[0]);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -368,43 +368,39 @@ export default function Home() {
   const unreadAlertsCount = alerts.filter(a => !a.read).length;
 
   return (
-    <div className="flex h-screen w-screen bg-[#0B0F17] overflow-hidden text-slate-100 font-sans">
+    <div className="flex h-screen w-screen bg-[#101114] overflow-hidden text-[#F5F5F5] font-sans">
       {/* 1. Left Vertical Command-Center Sidebar */}
       <Sidebar
         currentView={currentTab}
         onSelectView={setCurrentTab}
         currentUser={currentUser}
         onOpenAuth={() => setIsAuthOpen(true)}
-        alertCount={unreadAlertsCount}
+        onLogout={() => setIsAuthenticated(false)}
         incidentCount={incidents.length}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        mobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
 
       {/* 2. Main Work Area Container */}
-      <div className="flex-1 flex flex-col overflow-hidden relative">
+      <div className="flex-1 flex flex-col overflow-hidden relative min-w-0">
         {/* Top Header */}
         <TopBar
-          isLiveMode={isLiveMode}
-          onToggleLiveMode={() => setIsLiveMode(!isLiveMode)}
-          isSimulating={isSimulating}
-          onToggleSimulation={() => setIsSimulating(!isSimulating)}
           onRefreshFIRMS={handleRefreshFIRMS}
           lastUpdated={lastUpdated}
-          searchQuery={searchQuery}
           onSearchChange={(q) => {
             setSearchQuery(q);
             if (!q.trim()) setSelectedCityLocation(null);
           }}
           onSelectLocation={(loc) => setSelectedCityLocation(loc)}
-          unreadAlertsCount={unreadHighCount}
-          unreadMediumCount={unreadMediumCount}
-          onOpenAlerts={() => setCurrentTab('alerts')}
+          onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
+          isLoading={isLoadingFIRMS}
         />
 
         {/* View Workspace */}
         <main className="flex-1 flex overflow-hidden relative">
-          {(currentTab === 'map' || currentTab === 'live_hotspots') && (
+          {currentTab === 'map' && (
             <IntelligenceDashboard
               hotspots={hotspots}
               onSelectHotspot={setSelectedHotspot}
@@ -428,10 +424,34 @@ export default function Home() {
             />
           )}
 
-          {currentTab === 'alerts' && (
-            <AlertsCenter
+          {currentTab === 'live_hotspots' && (
+            <LiveHotspotsView
+              hotspots={hotspots}
+              onSelectHotspot={setSelectedHotspot}
+              selectedHotspot={selectedHotspot}
+              onCloseDetails={() => setSelectedHotspot(null)}
+              onUpdateStatus={handleUpdateStatus}
+              onCreateIncident={handleCreateIncident}
+              currentUser={currentUser}
+              searchQuery={searchQuery}
+              onOpenDispatch={handleOpenDispatchModal}
+              contactsList={emergencyContacts}
+              selectedCityLocation={selectedCityLocation}
+              radiusKm={radiusKm}
+              onSelectRadius={setRadiusKm}
+              onCloseCityLocation={() => setSelectedCityLocation(null)}
+              isLoading={isLoadingFIRMS}
+            />
+          )}
+
+          {currentTab === 'incidents' && (
+            <IncidentTracker
+              incidents={incidents}
+              onUpdateIncidentStatus={handleUpdateIncidentStatus}
+              onAddIncidentNote={handleAddIncidentNote}
+              currentUser={currentUser}
               alerts={alerts}
-              onMarkRead={id => setAlerts(prev => prev.map(a => (a.id === id ? { ...a, read: true } : a)))}
+              onMarkReadAlert={id => setAlerts(prev => prev.map(a => (a.id === id ? { ...a, read: true } : a)))}
               onClearAlerts={() => setAlerts(prev => prev.filter(a => !a.read))}
               onSelectHotspot={id => {
                 const target = hotspots.find(h => h.id === id);
@@ -446,15 +466,6 @@ export default function Home() {
             />
           )}
 
-          {currentTab === 'incidents' && (
-            <IncidentTracker
-              incidents={incidents}
-              onUpdateIncidentStatus={handleUpdateIncidentStatus}
-              onAddIncidentNote={handleAddIncidentNote}
-              currentUser={currentUser}
-            />
-          )}
-
           {currentTab === 'facilities' && (
             <FacilitiesCatalog
               hotspots={hotspots}
@@ -465,19 +476,16 @@ export default function Home() {
             />
           )}
 
-          {currentTab === 'historical' && <HistoricalIntelligence hotspots={hotspots} />}
-
           {currentTab === 'analytics' && <AnalyticsHub hotspots={hotspots} />}
 
           {currentTab === 'reports' && <ReportsGenerator hotspots={hotspots} incidents={incidents} />}
-
-          {currentTab === 'risk_analysis' && <AboutAIModel />}
 
           {currentTab === 'settings' && (
             <AdminSettings
               settings={settings}
               onUpdateSettings={setSettings}
               currentUser={currentUser}
+              onOpenAuth={() => setIsAuthOpen(true)}
               contacts={emergencyContacts}
               onAddContact={handleAddContact}
               onUpdateContact={handleUpdateContact}
@@ -487,12 +495,16 @@ export default function Home() {
         </main>
       </div>
 
-      {/* Auth Persona Modal */}
+      {/* Auth Persona / Sign-In Modal */}
       <AuthModal
         isOpen={isAuthOpen}
+        requireAuth={!isAuthenticated}
         onClose={() => setIsAuthOpen(false)}
         currentUser={currentUser}
-        onSelectUser={setCurrentUser}
+        onSelectUser={user => {
+          setCurrentUser(user);
+          setIsAuthenticated(true);
+        }}
       />
 
       {/* Intelligent Multi-Channel Emergency Dispatch Modal */}

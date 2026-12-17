@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Hotspot } from '../../types';
+import { HistoricalIntelligence } from './HistoricalIntelligence';
+import { AboutAIModel } from '../docs/AboutAIModel';
 import {
   BarChart,
   Bar,
@@ -15,16 +17,17 @@ import {
   CartesianGrid,
   Legend
 } from 'recharts';
-import { BarChart3, TrendingUp, Flame, ShieldAlert, Cpu, Activity, Clock, Radio } from 'lucide-react';
+import { BarChart3, TrendingUp, ShieldAlert, Cpu, Activity } from 'lucide-react';
 
 interface AnalyticsHubProps {
   hotspots: Hotspot[];
 }
 
-const COLORS = ['#EF4444', '#F97316', '#F59E0B', '#06B6D4', '#10B981', '#6366F1', '#8B5CF6', '#EC4899'];
+const COLORS = ['#EF4444', '#F59E0B', '#22C55E', '#A52832', '#64748B', '#F97316'];
 
 export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
-  // 1. Calculate KPI Metrics
+  const [activeTab, setActiveTab] = useState<'overview' | 'historical' | 'methodology'>('overview');
+
   const totalHotspots = hotspots.length;
   const criticalIncidents = hotspots.filter(h => h.risk.riskLevel === 'Critical').length;
   const industrialFires = hotspots.filter(h => h.classification === 'Industrial Fire').length;
@@ -32,7 +35,6 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
   const falsePositives = hotspots.filter(h => h.classification === 'False Positive' || h.status === 'verified_safe').length;
   const fpRate = totalHotspots > 0 ? ((falsePositives / totalHotspots) * 100).toFixed(1) : '0';
 
-  // 2. Aggregate Hotspots by State
   const stateCounts: Record<string, number> = {};
   hotspots.forEach(h => {
     stateCounts[h.state] = (stateCounts[h.state] || 0) + 1;
@@ -41,14 +43,12 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
     .map(([state, count]) => ({ state, count }))
     .sort((a, b) => b.count - a.count);
 
-  // 3. Aggregate Classification Distribution
   const classCounts: Record<string, number> = {};
   hotspots.forEach(h => {
     classCounts[h.classification] = (classCounts[h.classification] || 0) + 1;
   });
   const classData = Object.entries(classCounts).map(([name, value]) => ({ name, value }));
 
-  // 4. Aggregate Risk Distribution
   const riskCounts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
   hotspots.forEach(h => {
     riskCounts[h.risk.riskLevel] += 1;
@@ -57,10 +57,9 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
     { name: 'Critical (80-100)', value: riskCounts.Critical, color: '#EF4444' },
     { name: 'High (60-79)', value: riskCounts.High, color: '#F97316' },
     { name: 'Medium (30-59)', value: riskCounts.Medium, color: '#F59E0B' },
-    { name: 'Low (0-29)', value: riskCounts.Low, color: '#06B6D4' },
+    { name: 'Low (0-29)', value: riskCounts.Low, color: '#22C55E' },
   ];
 
-  // 5. Weekly Trend Data
   const trendData = [
     { day: 'Mon', fires: 3, persistent: 14, total: 17 },
     { day: 'Tue', fires: 5, persistent: 16, total: 21 },
@@ -72,171 +71,214 @@ export const AnalyticsHub: React.FC<AnalyticsHubProps> = ({ hotspots }) => {
   ];
 
   return (
-    <div className="flex-1 bg-[#0B0F17] p-6 overflow-y-auto text-slate-100 font-sans space-y-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#1E293B] pb-4">
+    <div className="flex-1 bg-[#101114] p-5 sm:p-6 overflow-y-auto text-[#F5F5F5] font-sans space-y-5">
+      <div className="max-w-7xl mx-auto space-y-5">
+        {/* Header & Sub-Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#292C32] pb-4">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-cyan-500/10 text-cyan-400 rounded-lg border border-cyan-500/20">
-              <BarChart3 className="w-6 h-6" />
+            <div className="p-2 bg-[#191B20] text-[#A52832] rounded-lg border border-[#292C32]">
+              <BarChart3 className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white">National Analytics & Satellite Intelligence</h1>
-              <p className="text-xs text-slate-400">
-                Spatial distribution, thermal intensity trends, and AI classification performance metrics
+              <h1 className="text-xl font-semibold text-[#F5F5F5]">Analytics &amp; Risk Intelligence</h1>
+              <p className="text-xs text-[#9CA3AF]">
+                Spatial distribution, historical trends, and AI risk classification methodology
               </p>
             </div>
           </div>
-        </div>
 
-        {/* Top KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
-            <div className="text-slate-400 text-xs font-medium">Total Hotspots</div>
-            <div className="text-xl font-bold font-mono text-white mt-1">{totalHotspots}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">FIRMS Satellite Telemetry</div>
-          </div>
-
-          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
-            <div className="text-slate-400 text-xs font-medium">Critical Incidents</div>
-            <div className="text-xl font-bold font-mono text-red-400 mt-1">{criticalIncidents}</div>
-            <div className="text-[10px] text-red-400 font-semibold mt-0.5">Risk Score &ge; 80</div>
-          </div>
-
-          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
-            <div className="text-slate-400 text-xs font-medium">Industrial Fires</div>
-            <div className="text-xl font-bold font-mono text-orange-400 mt-1">{industrialFires}</div>
-            <div className="text-[10px] text-orange-400 font-semibold mt-0.5">Active Emergencies</div>
-          </div>
-
-          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
-            <div className="text-slate-400 text-xs font-medium">Persistent Heat</div>
-            <div className="text-xl font-bold font-mono text-amber-400 mt-1">{persistentSources}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Flares & Furnaces</div>
-          </div>
-
-          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
-            <div className="text-slate-400 text-xs font-medium">False Positive Rate</div>
-            <div className="text-xl font-bold font-mono text-emerald-400 mt-1">{fpRate}%</div>
-            <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">Suppressed via OSM</div>
-          </div>
-
-          <div className="bg-[#111827] border border-[#1E293B] p-3.5 rounded-lg">
-            <div className="text-slate-400 text-xs font-medium">Avg Response Time</div>
-            <div className="text-xl font-bold font-mono text-cyan-400 mt-1">14.2 min</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Automated Dispatch</div>
+          <div className="flex items-center bg-[#191B20] border border-[#292C32] rounded-lg p-1 text-xs">
+            <button
+              onClick={() => setActiveTab('overview')}
+              className={`px-3 py-1.5 rounded-md font-medium transition ${
+                activeTab === 'overview'
+                  ? 'bg-[#A52832] text-[#F5F5F5]'
+                  : 'text-[#9CA3AF] hover:text-[#F5F5F5]'
+              }`}
+            >
+              Overview
+            </button>
+            <button
+              onClick={() => setActiveTab('historical')}
+              className={`px-3 py-1.5 rounded-md font-medium transition ${
+                activeTab === 'historical'
+                  ? 'bg-[#A52832] text-[#F5F5F5]'
+                  : 'text-[#9CA3AF] hover:text-[#F5F5F5]'
+              }`}
+            >
+              Historical Data
+            </button>
+            <button
+              onClick={() => setActiveTab('methodology')}
+              className={`px-3 py-1.5 rounded-md font-medium transition ${
+                activeTab === 'methodology'
+                  ? 'bg-[#A52832] text-[#F5F5F5]'
+                  : 'text-[#9CA3AF] hover:text-[#F5F5F5]'
+              }`}
+            >
+              AI Risk Analysis
+            </button>
           </div>
         </div>
 
-        {/* Charts Grid Row 1 */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* State-wise Hotspot Bar Chart */}
-          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
-            <h3 className="text-xs font-bold text-white flex items-center space-x-2">
-              <TrendingUp className="w-4 h-4 text-cyan-400" />
-              <span>Thermal Hotspots by Indian State</span>
-            </h3>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stateData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                  <XAxis dataKey="state" stroke="#64748B" fontSize={10} angle={-25} textAnchor="end" />
-                  <YAxis stroke="#64748B" fontSize={10} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0F172A', borderColor: '#1E293B', borderRadius: '8px', fontSize: '11px' }}
-                  />
-                  <Bar dataKey="count" fill="#38BDF8" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+        {activeTab === 'historical' ? (
+          <div className="-m-5 sm:-m-6">
+            <HistoricalIntelligence hotspots={hotspots} />
           </div>
+        ) : activeTab === 'methodology' ? (
+          <div className="-m-5 sm:-m-6">
+            <AboutAIModel />
+          </div>
+        ) : (
+          <>
+            {/* Top KPI Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
+              <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+                <div className="text-[#9CA3AF] text-xs">Total Hotspots</div>
+                <div className="text-xl font-bold font-mono text-[#F5F5F5] mt-1">{totalHotspots}</div>
+                <div className="text-[11px] text-[#9CA3AF] mt-0.5">FIRMS Telemetry</div>
+              </div>
 
-          {/* AI Classification Donut Chart */}
-          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
-            <h3 className="text-xs font-bold text-white flex items-center space-x-2">
-              <Cpu className="w-4 h-4 text-purple-400" />
-              <span>AI Classification Distribution</span>
-            </h3>
-            <div className="h-64 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={classData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {classData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0F172A', borderColor: '#1E293B', borderRadius: '8px', fontSize: '11px' }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '10px', color: '#94A3B8' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
+              <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+                <div className="text-[#9CA3AF] text-xs">Critical Incidents</div>
+                <div className="text-xl font-bold font-mono text-[#EF4444] mt-1">{criticalIncidents}</div>
+                <div className="text-[11px] text-[#9CA3AF] mt-0.5">Risk Score &ge; 80</div>
+              </div>
 
-        {/* Charts Grid Row 2 */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Weekly Detection Trend */}
-          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
-            <h3 className="text-xs font-bold text-white flex items-center space-x-2">
-              <Activity className="w-4 h-4 text-cyan-400" />
-              <span>Weekly Detections & Flare Baseline Trend</span>
-            </h3>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-                  <XAxis dataKey="day" stroke="#64748B" fontSize={10} />
-                  <YAxis stroke="#64748B" fontSize={10} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0F172A', borderColor: '#1E293B', borderRadius: '8px', fontSize: '11px' }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '10px' }} />
-                  <Line type="monotone" dataKey="fires" name="Industrial Fires" stroke="#EF4444" strokeWidth={2.5} />
-                  <Line type="monotone" dataKey="persistent" name="Persistent Flares" stroke="#F59E0B" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+              <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+                <div className="text-[#9CA3AF] text-xs">Industrial Fires</div>
+                <div className="text-xl font-bold font-mono text-[#F59E0B] mt-1">{industrialFires}</div>
+                <div className="text-[11px] text-[#9CA3AF] mt-0.5">Active Emergencies</div>
+              </div>
 
-          {/* Risk Severity Distribution */}
-          <div className="bg-[#111827] border border-[#1E293B] p-5 rounded-xl space-y-3">
-            <h3 className="text-xs font-bold text-white flex items-center space-x-2">
-              <ShieldAlert className="w-4 h-4 text-red-400" />
-              <span>Risk Severity Distribution</span>
-            </h3>
-            <div className="h-64 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={riskData}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    dataKey="value"
-                    label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}
-                  >
-                    {riskData.map((entry, index) => (
-                      <Cell key={`risk-cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0F172A', borderColor: '#1E293B', borderRadius: '8px', fontSize: '11px' }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '10px' }} />
-                </PieChart>
-              </ResponsiveContainer>
+              <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+                <div className="text-[#9CA3AF] text-xs">Persistent Heat</div>
+                <div className="text-xl font-bold font-mono text-[#F59E0B] mt-1">{persistentSources}</div>
+                <div className="text-[11px] text-[#9CA3AF] mt-0.5">Flares &amp; Furnaces</div>
+              </div>
+
+              <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+                <div className="text-[#9CA3AF] text-xs">False Positive Rate</div>
+                <div className="text-xl font-bold font-mono text-[#22C55E] mt-1">{fpRate}%</div>
+                <div className="text-[11px] text-[#9CA3AF] mt-0.5">Suppressed via OSM</div>
+              </div>
+
+              <div className="bg-[#191B20] border border-[#292C32] p-4 rounded-xl">
+                <div className="text-[#9CA3AF] text-xs">Avg Response Time</div>
+                <div className="text-xl font-bold font-mono text-[#F5F5F5] mt-1">14.2 min</div>
+                <div className="text-[11px] text-[#9CA3AF] mt-0.5">Automated Dispatch</div>
+              </div>
             </div>
-          </div>
-        </div>
+
+            {/* Charts Grid Row 1 */}
+            <div className="grid md:grid-cols-2 gap-5">
+              <div className="bg-[#191B20] border border-[#292C32] p-5 rounded-xl space-y-3">
+                <h3 className="text-sm font-semibold text-[#F5F5F5] flex items-center space-x-2">
+                  <TrendingUp className="w-4 h-4 text-[#A52832]" />
+                  <span>Thermal Hotspots by Indian State</span>
+                </h3>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={stateData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                      <XAxis dataKey="state" stroke="#9CA3AF" fontSize={10} angle={-25} textAnchor="end" />
+                      <YAxis stroke="#9CA3AF" fontSize={10} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#191B20', borderColor: '#292C32', borderRadius: '8px', fontSize: '11px', color: '#F5F5F5' }}
+                      />
+                      <Bar dataKey="count" fill="#A52832" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="bg-[#191B20] border border-[#292C32] p-5 rounded-xl space-y-3">
+                <h3 className="text-sm font-semibold text-[#F5F5F5] flex items-center space-x-2">
+                  <Cpu className="w-4 h-4 text-[#A52832]" />
+                  <span>AI Classification Distribution</span>
+                </h3>
+                <div className="h-64 w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={classData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={55}
+                        outerRadius={85}
+                        paddingAngle={3}
+                        dataKey="value"
+                        stroke="none"
+                      >
+                        {classData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#191B20', borderColor: '#292C32', borderRadius: '8px', fontSize: '11px', color: '#F5F5F5' }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '10px', color: '#9CA3AF' }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            {/* Charts Grid Row 2 */}
+            <div className="grid md:grid-cols-2 gap-5">
+              <div className="bg-[#191B20] border border-[#292C32] p-5 rounded-xl space-y-3">
+                <h3 className="text-sm font-semibold text-[#F5F5F5] flex items-center space-x-2">
+                  <Activity className="w-4 h-4 text-[#A52832]" />
+                  <span>Weekly Detections &amp; Flare Baseline Trend</span>
+                </h3>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={trendData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#292C32" />
+                      <XAxis dataKey="day" stroke="#9CA3AF" fontSize={10} />
+                      <YAxis stroke="#9CA3AF" fontSize={10} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#191B20', borderColor: '#292C32', borderRadius: '8px', fontSize: '11px', color: '#F5F5F5' }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '10px' }} />
+                      <Line type="monotone" dataKey="fires" name="Industrial Fires" stroke="#EF4444" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="persistent" name="Persistent Flares" stroke="#F59E0B" strokeWidth={2} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="bg-[#191B20] border border-[#292C32] p-5 rounded-xl space-y-3">
+                <h3 className="text-sm font-semibold text-[#F5F5F5] flex items-center space-x-2">
+                  <ShieldAlert className="w-4 h-4 text-[#EF4444]" />
+                  <span>Risk Severity Distribution</span>
+                </h3>
+                <div className="h-64 w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={riskData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={80}
+                        dataKey="value"
+                        stroke="none"
+                        label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                      >
+                        {riskData.map((entry, index) => (
+                          <Cell key={`risk-cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{ backgroundColor: '#191B20', borderColor: '#292C32', borderRadius: '8px', fontSize: '11px', color: '#F5F5F5' }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '10px' }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

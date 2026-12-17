@@ -10,25 +10,22 @@ interface MapLibreMapInnerProps {
   hotspots: Hotspot[];
   selectedHotspotId?: string;
   onSelectHotspot: (hotspot: Hotspot) => void;
-  mapCenter?: [number, number]; // [lat, lng] from props
+  mapCenter?: [number, number];
   zoomLevel?: number;
   selectedCityLocation?: GeocodedLocation | null;
   radiusKm?: number;
   isLoading?: boolean;
 }
 
-// MapLibre Style Specification for 100% reliable tile rendering (No API key required)
 const RELIABLE_MAPLIBRE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
     'osm-tiles': {
       type: 'raster',
-      tiles: [
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-      ],
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
       tileSize: 256,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }
+      attribution: '&copy; OpenStreetMap contributors',
+    },
   },
   layers: [
     {
@@ -36,21 +33,17 @@ const RELIABLE_MAPLIBRE_STYLE: maplibregl.StyleSpecification = {
       type: 'raster',
       source: 'osm-tiles',
       minzoom: 0,
-      maxzoom: 19
-    }
-  ]
+      maxzoom: 19,
+    },
+  ],
 };
 
-/**
- * Validate coordinates and safely convert to numeric [lat, lng]
- */
 function extractValidCoordinates(hotspot: Hotspot): { lat: number; lng: number } | null {
   try {
     const rawLat = hotspot.latitude ?? hotspot.firms?.latitude;
     const rawLng = hotspot.longitude ?? hotspot.firms?.longitude;
 
     if (rawLat === undefined || rawLat === null || rawLng === undefined || rawLng === null) {
-      console.error('[FireGuard AI Map Error] Missing coordinates for hotspot:', hotspot.id, hotspot);
       return null;
     }
 
@@ -58,43 +51,30 @@ function extractValidCoordinates(hotspot: Hotspot): { lat: number; lng: number }
     const lng = typeof rawLng === 'number' ? rawLng : parseFloat(String(rawLng));
 
     if (isNaN(lat) || isNaN(lng) || !isFinite(lat) || !isFinite(lng)) {
-      console.error('[FireGuard AI Map Error] Non-numeric coordinates for hotspot:', { id: hotspot.id, rawLat, rawLng, lat, lng });
       return null;
     }
 
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      console.error('[FireGuard AI Map Error] Out-of-bounds geographic coordinates for hotspot:', { id: hotspot.id, lat, lng });
       return null;
     }
 
     return { lat, lng };
-  } catch (err) {
-    console.error('[FireGuard AI Map Error] Exception while parsing coordinates for hotspot:', hotspot.id, err);
+  } catch {
     return null;
   }
 }
 
-/**
- * Map hotspot category strictly to PPT color palette:
- * RED = High Risk (Critical / High / Active Fire / Industrial Fire)
- * AMBER = Medium Risk (Medium / Warning / High Risk Anomaly)
- * CYAN = Thermal Flare (Gas Flare / Kiln / Refinery / Thermal anomaly)
- * GREEN = Safe (Low / Verified Safe / False Positive)
- */
-function getCategoryStyle(hotspot: Hotspot): { color: string; label: string; isHighRisk: boolean } {
-  const { status, classification, risk } = hotspot;
+function getRiskStyle(hotspot: Hotspot): { color: string; label: string } {
+  const { status, risk } = hotspot;
   const riskLevel = risk?.riskLevel;
 
-  if (riskLevel === 'Critical' || riskLevel === 'High' || status === 'active_fire' || classification === 'Industrial Fire') {
-    return { color: '#DC2626', label: 'High Risk Fire', isHighRisk: true };
+  if (riskLevel === 'Critical' || riskLevel === 'High' || status === 'active_fire') {
+    return { color: '#EF4444', label: 'High Risk' };
   }
-  if (riskLevel === 'Medium' || status === 'high_risk_anomaly') {
-    return { color: '#F59E0B', label: 'Medium Risk Warning', isHighRisk: false };
+  if (riskLevel === 'Low' || status === 'verified_safe') {
+    return { color: '#22C55E', label: 'Safe' };
   }
-  if (riskLevel === 'Low' || status === 'verified_safe' || classification === 'False Positive') {
-    return { color: '#10B981', label: 'Verified Safe', isHighRisk: false };
-  }
-  return { color: '#06B6D4', label: 'Thermal Flare Source', isHighRisk: false };
+  return { color: '#F59E0B', label: 'Medium Risk' };
 }
 
 export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
@@ -104,7 +84,6 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
   mapCenter = [20.5937, 78.9629],
   zoomLevel = 4.8,
   selectedCityLocation,
-  radiusKm = 25,
   isLoading = false,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -115,7 +94,6 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
   const [isMapReady, setIsMapReady] = useState<boolean>(false);
   const [renderedCount, setRenderedCount] = useState<number>(0);
 
-  // 1. Initialize MapLibre GL JS Map
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -135,7 +113,7 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
       setIsMapReady(true);
     });
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
     mapRef.current = map;
 
@@ -153,7 +131,18 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
     };
   }, []);
 
-  // 2. Render City/Location Marker & Fly To Location
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    const map = mapRef.current;
+    if (!container || !map) return;
+
+    const observer = new ResizeObserver(() => {
+      map.resize();
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [isMapReady]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isMapReady) return;
@@ -167,46 +156,29 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
       const { latitude, longitude, displayName } = selectedCityLocation;
 
       const el = document.createElement('div');
-      el.className = 'custom-city-location-marker';
-      el.style.width = '32px';
-      el.style.height = '32px';
+      el.style.width = '22px';
+      el.style.height = '22px';
       el.style.cursor = 'pointer';
       el.style.zIndex = '900';
 
       el.innerHTML = `
-        <div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
-          <div style="
-            position: absolute;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: rgba(37, 99, 235, 0.25);
-            animation: pulse-ring-light 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-          "></div>
-          <div style="
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background: #2563EB;
-            border: 2.5px solid #FFFFFF;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #FFFFFF;
-            font-size: 11px;
-            font-weight: bold;
-          ">📍</div>
-        </div>
+        <div style="
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: #A52832;
+          border: 2.5px solid #F5F5F5;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        "></div>
       `;
 
       const popupHtml = `
-        <div style="font-family: ui-sans-serif, system-ui, sans-serif; padding: 8px 12px; background: #1E293B; color: #FFFFFF; border-radius: 6px; font-size: 11px; font-weight: 600;">
-          🏙️ ${displayName}
+        <div style="font-family: ui-sans-serif, system-ui, sans-serif; padding: 6px 10px; background: #191B20; color: #F5F5F5; border-radius: 6px; font-size: 11px; font-weight: 500;">
+          ${displayName}
         </div>
       `;
 
-      const popup = new maplibregl.Popup({ offset: 16, closeButton: false }).setHTML(popupHtml);
+      const popup = new maplibregl.Popup({ offset: 12, closeButton: false }).setHTML(popupHtml);
 
       const marker = new maplibregl.Marker({ element: el })
         .setLngLat([longitude, latitude])
@@ -218,13 +190,12 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
       map.flyTo({
         center: [longitude, latitude],
         zoom: 10,
-        duration: 1200,
+        duration: 900,
         essential: true,
       });
     }
   }, [selectedCityLocation, isMapReady]);
 
-  // 3. Camera movement on selected hotspot / center prop change
   useEffect(() => {
     if (!mapRef.current || !isMapReady) return;
     const lng = mapCenter[1];
@@ -232,23 +203,21 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
 
     mapRef.current.flyTo({
       center: [lng, lat],
-      zoom: selectedHotspotId ? 11 : zoomLevel,
-      duration: 1200,
+      zoom: selectedHotspotId ? 10 : zoomLevel,
+      duration: 900,
       essential: true,
     });
   }, [mapCenter, selectedHotspotId, zoomLevel, isMapReady]);
 
-  // 4. Render Custom NASA FIRMS Markers & Popups (Strict lifecycle & clean removal)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isMapReady) return;
 
-    // Cleanly remove previous markers
     markersRef.current.forEach(m => {
       try {
         m.remove();
-      } catch (err) {
-        console.warn('[FireGuard AI Map Warning] Failed to remove marker:', err);
+      } catch {
+        // ignore cleanup
       }
     });
     markersRef.current = [];
@@ -257,93 +226,80 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
 
     hotspots.forEach(hotspot => {
       const coords = extractValidCoordinates(hotspot);
-      if (!coords) return; // Error logged inside extractValidCoordinates
+      if (!coords) return;
 
       const { lat, lng } = coords;
-      const { color, isHighRisk } = getCategoryStyle(hotspot);
+      const { color, label } = getRiskStyle(hotspot);
       const isSelected = hotspot.id === selectedHotspotId;
-
-      const { status, classification, risk, firms } = hotspot;
+      const { classification, risk, firms } = hotspot;
 
       const el = document.createElement('div');
       el.className = 'custom-maplibre-marker';
-      el.style.width = isSelected ? '34px' : '28px';
-      el.style.height = isSelected ? '34px' : '28px';
+      el.style.width = isSelected ? '32px' : '24px';
+      el.style.height = isSelected ? '32px' : '24px';
       el.style.cursor = 'pointer';
       el.style.zIndex = isSelected ? '1000' : '50';
       el.style.pointerEvents = 'auto';
 
+      const haloColor =
+        color === '#EF4444'
+          ? 'rgba(239, 68, 68, 0.25)'
+          : color === '#F59E0B'
+          ? 'rgba(245, 158, 11, 0.25)'
+          : 'rgba(34, 197, 94, 0.22)';
+
       el.innerHTML = `
         <div style="position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
-          ${(isHighRisk || isSelected) ? `<div style="
+          <div style="
             position: absolute;
             width: 100%;
             height: 100%;
             border-radius: 50%;
-            background: ${isSelected ? 'rgba(37, 99, 235, 0.4)' : 'rgba(220, 38, 38, 0.35)'};
-            animation: pulse-ring-light 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-          "></div>` : ''}
+            background: ${isSelected ? 'rgba(165, 40, 50, 0.32)' : haloColor};
+          "></div>
           <div style="
-            width: ${isSelected ? '26px' : '22px'};
-            height: ${isSelected ? '26px' : '22px'};
+            width: ${isSelected ? '14px' : '10px'};
+            height: ${isSelected ? '14px' : '10px'};
             border-radius: 50%;
-            background: #FFFFFF;
-            border: ${isSelected ? '3px' : '2.5px'} solid ${isSelected ? '#2563EB' : color};
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          ">
-            <div style="width: ${isSelected ? '10px' : '8px'}; height: ${isSelected ? '10px' : '8px'}; border-radius: 50%; background: ${isSelected ? '#2563EB' : color};"></div>
-          </div>
+            background: ${color};
+            border: 2px solid ${isSelected ? '#A52832' : '#FFFFFF'};
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+          "></div>
         </div>
       `;
 
       const popupHtml = `
-        <div style="font-family: ui-sans-serif, system-ui, sans-serif; padding: 10px; background: #FFFFFF; border-radius: 8px; color: #0F172A; min-width: 230px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-bottom: 8px;">
-            <span style="font-family: monospace; font-weight: bold; font-size: 11px; color: #2563EB;">${hotspot.id}</span>
-            <span style="font-size: 9px; font-weight: bold; padding: 2px 6px; background: #F1F5F9; border: 1px solid #CBD5E1; color: #475569; border-radius: 4px; text-transform: uppercase;">
-              NASA VIIRS ACTIVE
-            </span>
+        <div style="font-family: ui-sans-serif, system-ui, sans-serif; padding: 10px 12px; background: #191B20; color: #F5F5F5; min-width: 210px;">
+          <div style="font-weight: 600; font-size: 12px; color: #F5F5F5; margin-bottom: 3px;">
+            ${classification}
           </div>
-
-          <div style="font-weight: bold; font-size: 12px; color: #0F172A; margin-bottom: 4px;">
+          <div style="font-size: 11px; color: #9CA3AF; margin-bottom: 6px;">
             ${hotspot.locationName}
           </div>
-
-          <div style="font-size: 11px; color: #475569; line-height: 1.5;">
-            <div>• <strong>AI Category:</strong> ${classification}</div>
-            <div>• <strong>Fire Intensity (FRP):</strong> <span style="font-family: monospace; font-weight: bold; color: #DC2626;">${firms.frp} MW</span></div>
-            <div>• <strong>NASA Coordinates:</strong> <span style="font-family: monospace; font-weight: bold;">${lat.toFixed(6)}, ${lng.toFixed(6)}</span></div>
-            <div>• <strong>Nearest Facility:</strong> ${hotspot.nearestFacility?.name || 'Industrial Facility'} (${hotspot.nearestFacility?.distanceKm || 0.8} km)</div>
-            <div>• <strong>Risk Score:</strong> <span style="font-weight: bold; color: ${color};">${risk.riskLevel} (${risk.overallScore}/100)</span></div>
+          <div style="font-size: 11px; color: #D1D5DB; line-height: 1.5;">
+            <div>Risk: <span style="font-weight: 600; color: ${color};">${label} (${risk.riskLevel})</span></div>
+            <div>FRP: <span style="font-family: monospace; font-weight: 600;">${firms.frp} MW</span></div>
+            <div>Coords: <span style="font-family: monospace;">${lat.toFixed(4)}, ${lng.toFixed(4)}</span></div>
           </div>
         </div>
       `;
 
       try {
-        const popup = new maplibregl.Popup({ offset: 16, closeButton: false }).setHTML(popupHtml);
+        const popup = new maplibregl.Popup({ offset: 14, closeButton: false }).setHTML(popupHtml);
 
         const marker = new maplibregl.Marker({ element: el })
-          .setLngLat([lng, lat]) // MapLibre expects [lng, lat] order
+          .setLngLat([lng, lat])
           .setPopup(popup)
           .addTo(map);
 
         el.addEventListener('click', () => {
-          console.log('[FireGuard AI Map Log] Selected NASA Hotspot Marker:', {
-            id: hotspot.id,
-            lat,
-            lng,
-            hotspot,
-          });
           onSelectHotspot(hotspot);
         });
 
         markersRef.current.push(marker);
         count++;
       } catch (renderErr) {
-        console.error('[FireGuard AI Map Error] Failed to render marker for hotspot:', hotspot.id, renderErr);
+        console.error('[FireGuard Map Error] Failed to render marker:', hotspot.id, renderErr);
       }
     });
 
@@ -351,23 +307,51 @@ export const MapLibreMapInner: React.FC<MapLibreMapInnerProps> = ({
   }, [hotspots, selectedHotspotId, onSelectHotspot, isMapReady]);
 
   return (
-    <div className="w-full h-full min-h-[420px] relative bg-slate-100 overflow-hidden">
-      <div ref={mapContainerRef} className="w-full h-full min-h-[420px] absolute inset-0" />
+    <div className="w-full h-full min-h-[380px] relative bg-[#191B20] overflow-hidden">
+      <div ref={mapContainerRef} className="w-full h-full min-h-[380px] absolute inset-0" />
 
-      {/* Loading State Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 bg-[#0F172A]/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center text-slate-200 space-y-3 pointer-events-auto">
-          <Loader2 className="w-7 h-7 text-blue-500 animate-spin" />
-          <span className="text-xs font-semibold tracking-wide text-slate-100">Fetching Live NASA FIRMS Telemetry...</span>
+        <div className="absolute inset-0 bg-[#101114]/75 z-30 flex flex-col items-center justify-center text-[#F5F5F5] space-y-2 pointer-events-auto">
+          <Loader2 className="w-6 h-6 text-[#A52832] animate-spin" />
+          <span className="text-xs font-medium text-[#F5F5F5]">Loading NASA FIRMS data...</span>
         </div>
       )}
 
-      {/* No Hotspots Found Overlay */}
       {!isLoading && isMapReady && renderedCount === 0 && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#0F172A]/90 border border-[#1E293B] px-4 py-2 rounded-xl text-slate-300 text-xs font-semibold z-20 flex items-center space-x-2 shadow-lg">
-          <span>⚠️ No hotspots found matching active filters.</span>
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-[#191B20]/95 border border-[#292C32] px-3 py-1.5 rounded-lg text-[#9CA3AF] text-xs font-medium z-20">
+          No hotspots match current filters.
         </div>
       )}
+
+      {/* Compact Risk Legend (Bottom-Left) */}
+      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-3.5 bg-[#191B20]/95 border border-[#292C32] px-3.5 py-2 rounded-lg text-xs text-[#F5F5F5]">
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444] inline-block" />
+          <span>High</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B] inline-block" />
+          <span>Medium</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E] inline-block" />
+          <span>Safe</span>
+        </span>
+      </div>
+
+      {/* Preserved NASA FIRMS & OpenStreetMap Attribution (Bottom-Right) */}
+      <div className="absolute bottom-3 right-3 z-10 bg-[#191B20]/90 border border-[#292C32] px-2.5 py-1 rounded-md text-[11px] text-[#9CA3AF]">
+        <span>NASA FIRMS</span>
+        <span className="mx-1.5 text-[#525763]">|</span>
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-[#F5F5F5] hover:underline"
+        >
+          &copy; OpenStreetMap contributors
+        </a>
+      </div>
     </div>
   );
 };

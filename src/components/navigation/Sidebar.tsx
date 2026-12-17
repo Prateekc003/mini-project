@@ -1,21 +1,19 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UserProfile } from '../../types';
 import {
   LayoutDashboard,
-  Map,
   Radio,
   Flame,
-  ShieldAlert,
-  Bell,
   Building2,
-  FileText,
-  History,
   BarChart3,
+  FileText,
   Settings,
   ChevronLeft,
   ChevronRight,
-  Database,
-  Satellite
+  ChevronUp,
+  LogOut,
+  UserCog,
+  X,
 } from 'lucide-react';
 
 export type DashboardView =
@@ -23,11 +21,8 @@ export type DashboardView =
   | 'live_hotspots'
   | 'incidents'
   | 'facilities'
-  | 'risk_analysis'
-  | 'historical'
-  | 'reports'
   | 'analytics'
-  | 'alerts'
+  | 'reports'
   | 'settings';
 
 interface SidebarProps {
@@ -35,10 +30,12 @@ interface SidebarProps {
   onSelectView: (view: DashboardView) => void;
   currentUser: UserProfile;
   onOpenAuth: () => void;
-  alertCount: number;
+  onLogout: () => void;
   incidentCount: number;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -46,88 +43,114 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectView,
   currentUser,
   onOpenAuth,
-  alertCount,
+  onLogout,
   incidentCount,
   isCollapsed = false,
   onToggleCollapse,
+  mobileOpen = false,
+  onCloseMobile,
 }) => {
-  const navItems: { id: DashboardView; label: string; icon: any; badge?: number; adminOnly?: boolean }[] = [
+  const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const navItems: {
+    id: DashboardView;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }[] = [
     { id: 'map', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'live_hotspots', label: 'Live Hotspots', icon: Radio },
     { id: 'incidents', label: 'Incidents', icon: Flame, badge: incidentCount },
     { id: 'facilities', label: 'Industrial Facilities', icon: Building2 },
-    { id: 'risk_analysis', label: 'Risk Analysis', icon: ShieldAlert },
-    { id: 'historical', label: 'Historical Data', icon: History },
-    { id: 'reports', label: 'Reports', icon: FileText },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-    { id: 'alerts', label: 'Alerts', icon: Bell, badge: alertCount },
-    { id: 'settings', label: 'Settings', icon: Settings, adminOnly: true },
+    { id: 'reports', label: 'Reports', icon: FileText },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
-  return (
+  const handleNavClick = (view: DashboardView) => {
+    onSelectView(view);
+    setProfileMenuOpen(false);
+    if (onCloseMobile) onCloseMobile();
+  };
+
+  const sidebarContent = (isMobileDrawer: boolean) => (
     <aside
-      className={`bg-[#0D1322] text-slate-300 flex flex-col justify-between transition-all duration-300 z-30 shrink-0 border-r border-[#1E293B] ${
-        isCollapsed ? 'w-16' : 'w-64'
+      className={`bg-[#111216] text-[#9CA3AF] flex flex-col justify-between h-full shrink-0 border-r border-[#292C32] transition-all duration-200 ${
+        !isMobileDrawer && isCollapsed ? 'w-[72px]' : 'w-60'
       }`}
     >
-      {/* Top Branding Section */}
+      {/* Top Brand & Primary Navigation */}
       <div>
-        <div className="p-4 border-b border-[#1E293B] flex items-center justify-between">
-          <div className="flex items-center space-x-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-blue-900/40">
-              <Flame className="w-5 h-5 fill-white" />
+        <div className="px-4 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="w-9 h-9 rounded-lg bg-[#A52832] flex items-center justify-center text-[#F5F5F5] shrink-0">
+              <Flame className="w-5 h-5" />
             </div>
-            {!isCollapsed && (
-              <div className="truncate">
-                <div className="font-extrabold text-sm text-white tracking-tight leading-snug">
-                  FireGuard AI
-                </div>
-                <div className="text-[10px] text-blue-400 font-semibold tracking-wide uppercase truncate">
-                  India Disaster Intelligence
-                </div>
-              </div>
+            {(isMobileDrawer || !isCollapsed) && (
+              <span className="font-semibold text-base text-[#F5F5F5] tracking-tight truncate">
+                FireGuard
+              </span>
             )}
           </div>
 
-          {onToggleCollapse && (
+          {isMobileDrawer ? (
             <button
-              onClick={onToggleCollapse}
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-[#1E293B] transition"
-              title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              onClick={onCloseMobile}
+              className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-[#F5F5F5] hover:bg-[#191B20] transition"
+              aria-label="Close navigation"
             >
-              {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              <X className="w-4 h-4" />
             </button>
+          ) : (
+            onToggleCollapse && (
+              <button
+                onClick={onToggleCollapse}
+                className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-[#F5F5F5] hover:bg-[#191B20] transition"
+                title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+                aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              >
+                {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              </button>
+            )
           )}
         </div>
 
-        {/* Navigation Items List */}
-        <nav className="p-3 space-y-1">
+        <nav className="px-3 py-2 space-y-1.5" aria-label="Primary Navigation">
           {navItems.map(item => {
-            if (item.adminOnly && currentUser.role !== 'admin') return null;
-
             const Icon = item.icon;
             const isActive = currentView === item.id;
 
             return (
               <button
                 key={item.id}
-                onClick={() => onSelectView(item.id)}
-                title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                onClick={() => handleNavClick(item.id)}
+                title={!isMobileDrawer && isCollapsed ? item.label : undefined}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30'
-                    : 'text-slate-400 hover:text-white hover:bg-[#1E293B]/70'
+                    ? 'bg-[#A52832] text-[#F5F5F5]'
+                    : 'text-[#9CA3AF] hover:text-[#F5F5F5] hover:bg-[#191B20]'
                 }`}
               >
-                <div className="flex items-center space-x-3 truncate">
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                <div className="flex items-center gap-3 truncate">
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#F5F5F5]' : 'text-[#9CA3AF]'}`} />
+                  {(isMobileDrawer || !isCollapsed) && <span className="truncate">{item.label}</span>}
                 </div>
 
-                {!isCollapsed && item.badge !== undefined && item.badge > 0 && (
+                {(isMobileDrawer || !isCollapsed) && item.badge !== undefined && item.badge > 0 && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                      isActive ? 'bg-white text-blue-700' : 'bg-red-500 text-white'
+                    className={`text-[11px] px-1.5 py-0.5 rounded font-medium tabular-nums ${
+                      isActive ? 'bg-black/25 text-[#F5F5F5]' : 'bg-[#191B20] text-[#9CA3AF] border border-[#292C32]'
                     }`}
                   >
                     {item.badge}
@@ -139,43 +162,106 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Bottom Data Sources & Persona Section */}
-      <div className="p-3 border-t border-[#1E293B] space-y-3">
-        {!isCollapsed && (
-          <div className="bg-[#111827] p-2.5 rounded-xl border border-[#1E293B] space-y-1.5 text-[11px]">
-            <div className="text-[10px] text-slate-400 font-bold uppercase flex items-center space-x-1.5">
-              <Database className="w-3 h-3 text-blue-400" />
-              <span>Data Pipeline Engine</span>
+      {/* Fixed Bottom User Profile Section with Dropdown */}
+      <div ref={profileRef} className="p-3 border-t border-[#292C32] relative">
+        {profileMenuOpen && (
+          <div
+            className={`absolute bottom-full mb-2 bg-[#191B20] border border-[#292C32] rounded-xl p-2 z-50 shadow-lg space-y-1 ${
+              !isMobileDrawer && isCollapsed ? 'left-2 w-60' : 'left-3 right-3'
+            }`}
+          >
+            <div className="px-2.5 py-2 border-b border-[#292C32] space-y-0.5">
+              <p className="text-xs font-medium text-[#F5F5F5] truncate">{currentUser.email}</p>
+              <p className="text-[11px] text-[#9CA3AF] truncate">{currentUser.agency}</p>
+              <p className="text-[11px] text-[#9CA3AF] truncate">
+                Jurisdiction: {currentUser.assignedDistrict}
+              </p>
             </div>
-            <div className="flex flex-wrap gap-1 text-[9px] font-mono text-slate-300">
-              <span className="bg-[#1E293B] px-1.5 py-0.5 rounded border border-slate-700">NASA FIRMS</span>
-              <span className="bg-[#1E293B] px-1.5 py-0.5 rounded border border-slate-700">VIIRS NOAA-21</span>
-              <span className="bg-[#1E293B] px-1.5 py-0.5 rounded border border-slate-700">OSM GIS</span>
-            </div>
+
+            <button
+              onClick={() => {
+                setProfileMenuOpen(false);
+                handleNavClick('settings');
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#F5F5F5] hover:bg-[#23262E] transition text-left"
+            >
+              <Settings className="w-3.5 h-3.5 text-[#9CA3AF]" />
+              <span>Account Settings</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setProfileMenuOpen(false);
+                onOpenAuth();
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#F5F5F5] hover:bg-[#23262E] transition text-left"
+            >
+              <UserCog className="w-3.5 h-3.5 text-[#9CA3AF]" />
+              <span>Switch Role / User</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setProfileMenuOpen(false);
+                onLogout();
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-red-400 hover:bg-[#2A181B] transition text-left"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Logout</span>
+            </button>
           </div>
         )}
 
-        {/* User Persona Card */}
         <button
-          onClick={onOpenAuth}
-          className="w-full flex items-center space-x-2.5 p-2 rounded-xl bg-[#111827] hover:bg-[#1E293B] transition border border-[#1E293B] text-left"
-          title="Switch User Role"
+          onClick={() => setProfileMenuOpen(prev => !prev)}
+          className="w-full flex items-center gap-3 p-2 rounded-lg bg-[#191B20] hover:bg-[#22252C] border border-[#292C32] transition text-left"
+          aria-expanded={profileMenuOpen}
+          title="Account & Profile Menu"
         >
           <img
             src={currentUser.avatar}
             alt={currentUser.name}
-            className="w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0"
+            className="w-8 h-8 rounded-full object-cover border border-[#292C32] shrink-0"
           />
-          {!isCollapsed && (
-            <div className="truncate flex-1">
-              <div className="text-xs font-bold text-white truncate">{currentUser.name}</div>
-              <div className="text-[10px] text-blue-400 font-medium truncate uppercase">
-                {currentUser.role.replace('_', ' ')}
+          {(isMobileDrawer || !isCollapsed) && (
+            <>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-[#F5F5F5] truncate">
+                  {currentUser.name}
+                </div>
+                <div className="text-[11px] text-[#9CA3AF] capitalize truncate">
+                  {currentUser.role.replace('_', ' ')}
+                </div>
               </div>
-            </div>
+              <ChevronUp
+                className={`w-4 h-4 text-[#9CA3AF] shrink-0 transition-transform ${
+                  profileMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </>
           )}
         </button>
       </div>
     </aside>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <div className="hidden md:flex h-full z-30">{sidebarContent(false)}</div>
+
+      {/* Mobile Drawer Overlay */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/70"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 h-full">{sidebarContent(true)}</div>
+        </div>
+      )}
+    </>
   );
 };

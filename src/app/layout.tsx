@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'AI Industrial Fire Sentinel | SIH 26162',
-  description: 'AI-Based Detection and Classification of Industrial Fires and Persistent Thermal Sources Using NASA FIRMS, OSM & Satellite Data',
+  title: 'FireGuard | Fire Intelligence Command Center',
+  description: 'Industrial fire detection and thermal monitoring using NASA FIRMS and OpenStreetMap',
 };
 
 export default function RootLayout({
@@ -20,7 +20,7 @@ export default function RootLayout({
           crossOrigin=""
         />
       </head>
-      <body className="bg-[#F8FAFC] text-slate-900 min-h-screen font-sans">
+      <body className="bg-[#101114] text-[#F5F5F5] min-h-screen font-sans">
         {children}
       </body>
     </html>
