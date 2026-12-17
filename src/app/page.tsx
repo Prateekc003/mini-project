@@ -236,6 +236,17 @@ export default function Home() {
   const handleRefreshFIRMS = async () => {
     setIsLoadingFIRMS(true);
     try {
+      const hasCustomKey = settings.firmsApiKey && settings.firmsApiKey.trim() !== '' && settings.firmsApiKey !== 'MOCK_KEY';
+      if (hasCustomKey) {
+        await fetch(`/api/ingest/firms?map_key=${encodeURIComponent(settings.firmsApiKey.trim())}`);
+      }
+      const apiRes = await fetch('/api/hotspots');
+      if (apiRes.ok) {
+        const json = await apiRes.json();
+        if (json.success && Array.isArray(json.hotspots) && json.hotspots.length > 0) {
+          setHotspots(json.hotspots);
+        }
+      }
       const res = await fetchFIRMSData(settings.firmsApiKey);
       setIsLiveMode(!res.isMock);
       setLastUpdated(
@@ -251,6 +262,15 @@ export default function Home() {
       console.error('[FireGuard AI FIRMS Error] Failed to refresh FIRMS telemetry:', err);
     } finally {
       setIsLoadingFIRMS(false);
+    }
+  };
+
+  const handleSaveAnalystNote = (id: string, note: string) => {
+    setHotspots(prev =>
+      prev.map(h => (h.id === id ? { ...h, analystNotes: note, updatedAt: new Date().toISOString() } : h))
+    );
+    if (selectedHotspot && selectedHotspot.id === id) {
+      setSelectedHotspot({ ...selectedHotspot, analystNotes: note });
     }
   };
 
@@ -408,6 +428,8 @@ export default function Home() {
               onCloseDetails={() => setSelectedHotspot(null)}
               onUpdateStatus={handleUpdateStatus}
               onCreateIncident={handleCreateIncident}
+              onSaveAnalystNote={handleSaveAnalystNote}
+              onViewAllIncidents={() => setCurrentTab('incidents')}
               currentUser={currentUser}
               searchQuery={searchQuery}
               onSearchChange={(q) => {
@@ -432,6 +454,7 @@ export default function Home() {
               onCloseDetails={() => setSelectedHotspot(null)}
               onUpdateStatus={handleUpdateStatus}
               onCreateIncident={handleCreateIncident}
+              onSaveAnalystNote={handleSaveAnalystNote}
               currentUser={currentUser}
               searchQuery={searchQuery}
               onOpenDispatch={handleOpenDispatchModal}
@@ -478,7 +501,9 @@ export default function Home() {
 
           {currentTab === 'analytics' && <AnalyticsHub hotspots={hotspots} />}
 
-          {currentTab === 'reports' && <ReportsGenerator hotspots={hotspots} incidents={incidents} />}
+          {currentTab === 'reports' && (
+            <ReportsGenerator hotspots={hotspots} incidents={incidents} alerts={alerts} />
+          )}
 
           {currentTab === 'settings' && (
             <AdminSettings

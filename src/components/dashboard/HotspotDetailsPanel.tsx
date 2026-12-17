@@ -33,6 +33,7 @@ interface HotspotDetailsPanelProps {
   onClose: () => void;
   onUpdateStatus: (id: string, newStatus: Hotspot['status']) => void;
   onCreateIncident: (hotspot: Hotspot) => void;
+  onSaveAnalystNote?: (id: string, note: string) => void;
   currentUser: UserProfile;
   onOpenDispatch?: (hotspotId: string) => void;
   contactsList?: EmergencyContact[];
@@ -43,6 +44,7 @@ export const HotspotDetailsPanel: React.FC<HotspotDetailsPanelProps> = ({
   onClose,
   onUpdateStatus,
   onCreateIncident,
+  onSaveAnalystNote,
   currentUser,
   onOpenDispatch,
   contactsList,
@@ -61,7 +63,11 @@ export const HotspotDetailsPanel: React.FC<HotspotDetailsPanelProps> = ({
   const lng = hotspot.longitude || hotspot.firms.longitude;
 
   const handleSaveNote = () => {
-    hotspot.analystNotes = analystNoteText;
+    if (onSaveAnalystNote) {
+      onSaveAnalystNote(hotspot.id, analystNoteText);
+    } else {
+      hotspot.analystNotes = analystNoteText;
+    }
     setIsSavedNote(true);
     setTimeout(() => setIsSavedNote(false), 2000);
   };

@@ -24,6 +24,7 @@ interface InteractiveMapProps {
   selectedCityLocation?: GeocodedLocation | null;
   radiusKm?: number;
   isLoading?: boolean;
+  onResetView?: () => void;
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = (props) => {

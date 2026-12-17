@@ -27,8 +27,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, []);
 
   return (
-    <header className="bg-[#101114] border-b border-[#292C32] px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0 text-[#F5F5F5] z-20">
-      {/* Left: Mobile Menu + Clear Readable Title */}
+    <header className="bg-[#101114] border-b border-[#292C32] px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0 text-[#F5F5F5] z-20">
+      {/* Left: Mobile Menu + Title */}
       <div className="flex items-center gap-3 min-w-0">
         {onOpenMobileMenu && (
           <button
@@ -43,17 +43,18 @@ export const TopBar: React.FC<TopBarProps> = ({
           <h1 className="font-semibold text-xl sm:text-2xl tracking-tight text-[#F5F5F5] truncate">
             Fire Intelligence Command Center
           </h1>
-          <p className="text-xs sm:text-sm text-[#9CA3AF] mt-0.5 truncate">
+          <p className="text-xs text-[#9CA3AF] mt-0.5 truncate">
             Real-time industrial fire monitoring
           </p>
         </div>
       </div>
 
-      {/* Right: City Search + Live Status + Single Timestamp + Refresh */}
+      {/* Right: City Search + Divider + NASA FIRMS Live + Timestamp + Refresh */}
       <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
-        <div className="flex-1 md:w-72 lg:w-80">
+        <div className="flex-1 md:w-64 lg:w-72">
           <LocationSearchBar
             placeholder="Search city or district..."
+            onClear={() => onSearchChange('')}
             onSelectLocation={loc => {
               onSearchChange(loc.name);
               if (onSelectLocation) onSelectLocation(loc);
@@ -61,14 +62,17 @@ export const TopBar: React.FC<TopBarProps> = ({
           />
         </div>
 
+        <div className="hidden lg:block h-5 w-px bg-[#292C32]" />
+
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="flex items-center gap-2 bg-[#191B20] border border-[#292C32] px-3.5 py-2 rounded-full text-xs">
+          <div className="flex items-center gap-2 bg-[#14261C] border border-[#22C55E]/30 px-3 py-1.5 rounded-full text-xs">
             <span className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0" />
-            <span className="text-[#22C55E] font-medium whitespace-nowrap">Live</span>
-            <span className="text-[#9CA3AF] hidden sm:inline whitespace-nowrap border-l border-[#292C32] pl-2 tabular-nums">
-              {mounted && lastUpdated ? lastUpdated : '--:--'}
-            </span>
+            <span className="text-[#22C55E] font-medium whitespace-nowrap">NASA FIRMS Live</span>
           </div>
+
+          <span className="text-xs text-[#9CA3AF] hidden sm:inline whitespace-nowrap tabular-nums">
+            {mounted && lastUpdated ? lastUpdated : '--:--:-- IST'}
+          </span>
 
           <button
             onClick={onRefreshFIRMS}

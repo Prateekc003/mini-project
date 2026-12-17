@@ -13,6 +13,7 @@ interface LiveHotspotsViewProps {
   onCloseDetails: () => void;
   onUpdateStatus: (id: string, newStatus: Hotspot['status']) => void;
   onCreateIncident: (hotspot: Hotspot) => void;
+  onSaveAnalystNote?: (id: string, note: string) => void;
   currentUser: any;
   searchQuery: string;
   onOpenDispatch?: (hotspotId: string) => void;
@@ -41,6 +42,7 @@ export const LiveHotspotsView: React.FC<LiveHotspotsViewProps> = ({
   onCloseDetails,
   onUpdateStatus,
   onCreateIncident,
+  onSaveAnalystNote,
   currentUser,
   searchQuery,
   onOpenDispatch,
@@ -247,6 +249,7 @@ export const LiveHotspotsView: React.FC<LiveHotspotsViewProps> = ({
         onClose={onCloseDetails}
         onUpdateStatus={onUpdateStatus}
         onCreateIncident={onCreateIncident}
+        onSaveAnalystNote={onSaveAnalystNote}
         currentUser={currentUser}
         onOpenDispatch={onOpenDispatch}
         contactsList={contactsList}

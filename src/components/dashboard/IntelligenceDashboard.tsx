@@ -13,6 +13,8 @@ import {
   Copy,
   Check,
   Thermometer,
+  FileText,
+  ArrowRight,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -29,6 +31,8 @@ interface IntelligenceDashboardProps {
   onCloseDetails: () => void;
   onUpdateStatus: (id: string, newStatus: Hotspot['status']) => void;
   onCreateIncident: (hotspot: Hotspot) => void;
+  onSaveAnalystNote?: (id: string, note: string) => void;
+  onViewAllIncidents?: () => void;
   currentUser: any;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -56,13 +60,13 @@ const DISTRICT_COORDINATES: Record<string, [number, number]> = {
 };
 
 const SHORT_CLASS_LABELS: Record<string, string> = {
-  'Industrial Flare / Refinery Activity': 'Industrial Flare',
+  'Industrial Flare / Refinery Activity': 'Gas Flare',
   'Power Plant / Thermal Facility': 'Power Plant',
   'Brick Kiln / Furnace': 'Brick Kiln',
-  'Mining / Quarry Activity': 'Mining Activity',
+  'Mining / Quarry Activity': 'Mining',
   'Agricultural Burning': 'Ag Burn',
   'Forest / Vegetation Fire': 'Wildfire',
-  'Unknown Thermal Source': 'Unknown Source',
+  'Unknown Thermal Source': 'Other',
 };
 
 const CLASSIFICATION_COLORS = ['#EF4444', '#F59E0B', '#EAB308', '#22C55E'];
@@ -77,6 +81,24 @@ function getRiskBadgeClasses(riskLevel: Hotspot['risk']['riskLevel']) {
   return 'bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/30';
 }
 
+const Sparkline: React.FC<{ color: string; points: string }> = ({ color, points }) => (
+  <svg
+    viewBox="0 0 64 24"
+    className="w-16 h-6 shrink-0"
+    fill="none"
+    aria-hidden="true"
+  >
+    <polyline
+      fill="none"
+      stroke={color}
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      points={points}
+    />
+  </svg>
+);
+
 export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
   hotspots,
   onSelectHotspot,
@@ -84,6 +106,8 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
   onCloseDetails,
   onUpdateStatus,
   onCreateIncident,
+  onSaveAnalystNote,
+  onViewAllIncidents,
   currentUser,
   searchQuery,
   onOpenDispatch,
@@ -102,6 +126,7 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
     : null;
 
   const totalThermalHotspots = hotspots.length;
+  const activeFireCount = hotspots.filter(h => h.status === 'active_fire').length;
   const totalHighRiskEvents = hotspots.filter(
     h => h.risk.riskLevel === 'Critical' || h.risk.riskLevel === 'High'
   ).length;
@@ -137,13 +162,13 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
       selectedHotspot.latitude || selectedHotspot.firms.latitude,
       selectedHotspot.longitude || selectedHotspot.firms.longitude,
     ];
-    zoomLevel = 10;
+    zoomLevel = 9.5;
   } else if (focusedHotspotId && activeIncidentHotspot) {
     mapCenter = [
       activeIncidentHotspot.latitude || activeIncidentHotspot.firms.latitude,
       activeIncidentHotspot.longitude || activeIncidentHotspot.firms.longitude,
     ];
-    zoomLevel = 10;
+    zoomLevel = 9.5;
   } else if (selectedCityLocation) {
     mapCenter = [selectedCityLocation.latitude, selectedCityLocation.longitude];
     zoomLevel = 10;
@@ -221,42 +246,57 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
   };
 
   return (
-    <div className="flex-1 relative bg-[#101114] flex flex-col overflow-y-auto font-sans p-5 sm:p-6 gap-5">
+    <div className="flex-1 relative bg-[#101114] flex flex-col overflow-y-auto font-sans p-4 sm:p-5 gap-4">
       {/* Main Focus Grid: Large Map (Left) + Recent Incident & Fire Classification (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Interactive Map */}
-        <div className="lg:col-span-7 xl:col-span-8 bg-[#191B20] border border-[#292C32] rounded-xl overflow-hidden h-[420px] sm:h-[480px] lg:h-[510px] relative">
+        <div className="lg:col-span-7 xl:col-span-8 bg-[#191B20] border border-[#292C32] rounded-xl overflow-hidden h-[420px] sm:h-[470px] lg:h-[500px] relative">
           <InteractiveMap
             hotspots={filteredHotspots}
-            selectedHotspotId={activeIncidentHotspot?.id}
+            selectedHotspotId={focusedHotspotId || selectedHotspot?.id}
             onSelectHotspot={h => setFocusedHotspotId(h.id)}
             mapCenter={mapCenter}
             zoomLevel={zoomLevel}
             selectedCityLocation={selectedCityLocation}
             radiusKm={radiusKm}
             isLoading={isLoading}
+            onResetView={() => setFocusedHotspotId(null)}
           />
         </div>
 
         {/* Right Side Column */}
-        <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-5">
+        <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
           {/* Recent Incident Card */}
           <div className="bg-[#191B20] border border-[#292C32] rounded-xl p-5 flex flex-col justify-between gap-4">
-            <h2 className="text-lg font-semibold text-[#F5F5F5]">Recent Incident</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[#F5F5F5]">Recent Incident</h2>
+              {onViewAllIncidents && (
+                <button
+                  onClick={onViewAllIncidents}
+                  className="text-xs font-medium text-[#EF4444] hover:text-[#F87171] inline-flex items-center gap-1 transition"
+                >
+                  <span>View All</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
 
             {activeIncidentHotspot ? (
               <>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-[#2B171A] text-[#EF4444] flex items-center justify-center shrink-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-[#2B171A] text-[#EF4444] flex items-center justify-center shrink-0 mt-0.5">
                       <Flame className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-[#F5F5F5] truncate">
+                      <h3 className="text-sm font-semibold text-[#F5F5F5] leading-snug truncate">
                         {activeIncidentHotspot.classification}
                       </h3>
                       <p className="text-xs text-[#9CA3AF] truncate mt-0.5">
                         {activeIncidentHotspot.locationName}
+                      </p>
+                      <p className="text-[11px] text-[#9CA3AF] truncate">
+                        {activeIncidentHotspot.district}, {activeIncidentHotspot.state}
                       </p>
                     </div>
                   </div>
@@ -272,55 +312,52 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
 
                 <div className="border-t border-[#292C32] pt-3.5 grid grid-cols-3 gap-2 text-xs">
                   <div className="min-w-0">
-                    <div className="text-[11px] text-[#9CA3AF] flex items-center gap-1">
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      <span>Coords</span>
-                    </div>
-                    <div className="flex items-center gap-1 mt-1">
-                      <span className="font-mono text-[#F5F5F5] truncate tabular-nums">
-                        {activeLat.toFixed(2)}°, {activeLng.toFixed(2)}°
-                      </span>
-                      <button
-                        onClick={handleCopyCoords}
-                        className="text-[#9CA3AF] hover:text-[#F5F5F5] transition shrink-0"
-                        title={`Copy ${activeLat.toFixed(4)}, ${activeLng.toFixed(4)}`}
-                        aria-label="Copy coordinates"
-                      >
-                        {copiedCoords ? (
-                          <Check className="w-3 h-3 text-[#22C55E]" />
-                        ) : (
-                          <Copy className="w-3 h-3" />
-                        )}
-                      </button>
+                    <div className="flex items-start gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="font-mono text-[#F5F5F5] text-[11px] leading-tight tabular-nums">
+                          {activeLat.toFixed(4)}° N
+                        </div>
+                        <div className="font-mono text-[#9CA3AF] text-[11px] leading-tight tabular-nums flex items-center gap-1">
+                          <span>{activeLng.toFixed(4)}° E</span>
+                          <button
+                            onClick={handleCopyCoords}
+                            className="text-[#9CA3AF] hover:text-[#F5F5F5] transition"
+                            title="Copy coordinates"
+                            aria-label="Copy coordinates"
+                          >
+                            {copiedCoords ? (
+                              <Check className="w-3 h-3 text-[#22C55E]" />
+                            ) : (
+                              <Copy className="w-2.5 h-2.5" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div>
-                    <div className="text-[11px] text-[#9CA3AF] flex items-center gap-1">
-                      <Thermometer className="w-3 h-3 shrink-0" />
-                      <span>FRP</span>
-                    </div>
-                    <div className="font-mono font-medium text-[#F5F5F5] mt-1 tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <Thermometer className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+                    <span className="font-mono font-medium text-[#F5F5F5] tabular-nums">
                       {activeIncidentHotspot.firms.frp} MW
-                    </div>
+                    </span>
                   </div>
 
-                  <div>
-                    <div className="text-[11px] text-[#9CA3AF] flex items-center gap-1">
-                      <Clock className="w-3 h-3 shrink-0" />
-                      <span>Detected</span>
-                    </div>
-                    <div className="font-mono text-[#F5F5F5] mt-1 truncate tabular-nums">
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <Clock className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+                    <span className="font-mono text-[#F5F5F5] truncate tabular-nums">
                       {activeIncidentHotspot.firms.acqTime}
-                    </div>
+                    </span>
                   </div>
                 </div>
 
                 <button
                   onClick={() => onSelectHotspot(activeIncidentHotspot)}
-                  className="w-full bg-[#A52832] hover:bg-[#8E2029] text-[#F5F5F5] text-xs font-medium py-2.5 px-4 rounded-lg transition"
+                  className="w-full bg-gradient-to-r from-[#A52832] to-[#871F28] hover:from-[#B52E39] hover:to-[#96232D] text-[#F5F5F5] text-xs font-medium py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2"
                 >
-                  View Details
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>View Details</span>
                 </button>
               </>
             ) : (
@@ -330,7 +367,7 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
 
           {/* Fire Classification Card */}
           <div className="bg-[#191B20] border border-[#292C32] rounded-xl p-5 flex-1 flex flex-col justify-between gap-4">
-            <h2 className="text-lg font-semibold text-[#F5F5F5]">Fire Classification</h2>
+            <h2 className="text-base font-semibold text-[#F5F5F5]">Fire Classification</h2>
 
             {classificationChartData.length > 0 ? (
               <div className="flex items-center justify-between gap-5 my-auto">
@@ -395,53 +432,81 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
       </div>
 
       {/* Bottom Four Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 shrink-0">
-        <div className="bg-[#191B20] border border-[#292C32] px-5 py-4 rounded-xl flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-[#2B171A] text-[#EF4444] flex items-center justify-center shrink-0">
-            <Flame className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-[#9CA3AF]">Active Hotspots</div>
-            <div className="text-2xl sm:text-3xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
-              {totalThermalHotspots}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 shrink-0">
+        {/* 1. Active Hotspots */}
+        <div className="bg-[#191B20] border border-[#292C32] px-4 py-4 rounded-xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-[#2B171A] text-[#EF4444] flex items-center justify-center shrink-0">
+              <Flame className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-[#9CA3AF]">Active Hotspots</div>
+              <div className="text-2xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
+                {totalThermalHotspots}
+              </div>
+              <div className="text-[11px] text-[#22C55E] mt-0.5 truncate">
+                {activeFireCount} active fires
+              </div>
             </div>
           </div>
+          <Sparkline color="#EF4444" points="2,18 14,14 26,16 38,9 50,12 62,5" />
         </div>
 
-        <div className="bg-[#191B20] border border-[#292C32] px-5 py-4 rounded-xl flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-[#23262E] text-[#D1D5DB] flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-[#9CA3AF]">Industrial Facilities</div>
-            <div className="text-2xl sm:text-3xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
-              {totalFacilities}
+        {/* 2. High Risk Events */}
+        <div className="bg-[#191B20] border border-[#292C32] px-4 py-4 rounded-xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-[#2B2114] text-[#F59E0B] flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-[#9CA3AF]">High Risk Events</div>
+              <div className="text-2xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
+                {totalHighRiskEvents}
+              </div>
+              <div className="text-[11px] text-[#EF4444] mt-0.5 truncate">
+                Critical Risk Score &ge; 60
+              </div>
             </div>
           </div>
+          <Sparkline color="#EF4444" points="2,20 14,19 26,15 38,17 50,7 62,12" />
         </div>
 
-        <div className="bg-[#191B20] border border-[#292C32] px-5 py-4 rounded-xl flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-[#2B2114] text-[#F59E0B] flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-[#9CA3AF]">High Risk Events</div>
-            <div className="text-2xl sm:text-3xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
-              {totalHighRiskEvents}
+        {/* 3. Industrial Facilities */}
+        <div className="bg-[#191B20] border border-[#292C32] px-4 py-4 rounded-xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-[#172330] text-[#38BDF8] flex items-center justify-center shrink-0">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-[#9CA3AF]">Industrial Facilities</div>
+              <div className="text-2xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
+                {totalFacilities}
+              </div>
+              <div className="text-[11px] text-[#9CA3AF] mt-0.5 truncate">
+                Monitored Facilities
+              </div>
             </div>
           </div>
+          <Sparkline color="#38BDF8" points="2,18 14,17 26,13 38,14 50,8 62,5" />
         </div>
 
-        <div className="bg-[#191B20] border border-[#292C32] px-5 py-4 rounded-xl flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-[#16291E] text-[#22C55E] flex items-center justify-center shrink-0">
-            <MapPin className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-[#9CA3AF]">Monitored Area</div>
-            <div className="text-2xl sm:text-3xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
-              2,500 km²
+        {/* 4. Monitored Area */}
+        <div className="bg-[#191B20] border border-[#292C32] px-4 py-4 rounded-xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-[#16291E] text-[#22C55E] flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-[#9CA3AF]">Monitored Area</div>
+              <div className="text-2xl font-bold text-[#F5F5F5] mt-0.5 tabular-nums">
+                2,500 km²
+              </div>
+              <div className="text-[11px] text-[#9CA3AF] mt-0.5 truncate">
+                India Coverage
+              </div>
             </div>
           </div>
+          <Sparkline color="#22C55E" points="2,19 14,18 26,14 38,15 50,7 62,4" />
         </div>
       </div>
 
@@ -462,6 +527,7 @@ export const IntelligenceDashboard: React.FC<IntelligenceDashboardProps> = ({
         onClose={onCloseDetails}
         onUpdateStatus={onUpdateStatus}
         onCreateIncident={onCreateIncident}
+        onSaveAnalystNote={onSaveAnalystNote}
         currentUser={currentUser}
         onOpenDispatch={onOpenDispatch}
         contactsList={contactsList}
